@@ -1,0 +1,33 @@
+# textbook/ 폴더를 GitHub Pages로 공개한다.
+# master에 textbook/ 변경이 머지되면 돈다. Actions 탭에서 손으로 돌릴 수도 있다.
+name: 교재 공개 (GitHub Pages)
+
+on:
+  push:
+    branches: [master]
+    paths: ["textbook/**", ".github/workflows/textbook-pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: textbook
+      - id: deployment
+        uses: actions/deploy-pages@v4
