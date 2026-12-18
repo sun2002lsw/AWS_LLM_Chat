@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>2장. root를 잠그고 평소용 사용자로 들어가기 · AWS_LLM_Chat 교재</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#6b6b70;--line:#8a8f98;--old:#a3a8b0;--new:#d9480f;--newfill:rgba(217,72,15,.12);--ok:#2b8a3e;--bad:#c92a2a;--card:#f1efe9;--code:#ebe8e0}
+@media (prefers-color-scheme:dark){:root{--bg:#141518;--fg:#e9e9ec;--muted:#a3a3ab;--line:#8c929b;--old:#636974;--new:#ff922b;--newfill:rgba(255,146,43,.16);--ok:#51cf66;--bad:#ff6b6b;--card:#1f2125;--code:#2a2c31}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:680px;margin:0 auto;padding:20px 16px 64px}
+h1{font-size:1.5rem;line-height:1.3;margin:.2em 0 .1em}
+h2{font-size:1.15rem;margin:2.2em 0 .6em;padding-top:.6em;border-top:1px solid var(--old)}
+h3{font-size:1rem;margin:1.2em 0 .3em}
+p{margin:.5em 0}
+a{color:var(--new)}
+.kicker{color:var(--muted);font-size:.85rem;margin:0}
+.lead{font-size:1.05rem}
+figure{margin:12px 0 8px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{color:var(--muted);font-size:.85rem;margin-top:4px}
+code{background:var(--code);padding:.05em .35em;border-radius:4px;font-size:.9em}
+.card{background:var(--card);border-radius:10px;padding:12px 14px;margin:12px 0;display:grid;grid-template-columns:52px 1fr;gap:4px 12px;align-items:start}
+.card svg{width:52px;height:auto}
+.card h3{margin:0 0 4px}
+.card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.93rem}
+.card dt{color:var(--muted);white-space:nowrap}
+.card dd{margin:0}
+ol.steps{padding-left:1.3em}
+ol.steps li{margin:.7em 0}
+.who{display:inline-block;font-size:.75rem;border-radius:999px;padding:0 .55em;margin-right:.3em;border:1px solid currentColor;vertical-align:1px}
+.who.me{color:var(--fg)}
+.who.ai{color:var(--new)}
+.check{display:block;color:var(--muted);font-size:.9rem}
+.check::before{content:"확인 ▸ ";color:var(--ok)}
+.todo{color:var(--new);font-weight:600}
+details{background:var(--card);border-radius:10px;padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin:.6em 0 .2em}
+nav.pager{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font-size:.9rem}
+.src{color:var(--muted);font-size:.8rem}
+/* SVG 공통: n=이번에 새로 생김, o=이미 있음/아직 아님 */
+svg text{fill:var(--fg);font-family:inherit}
+svg .ts{fill:var(--muted)}
+svg .tn{fill:var(--new);font-weight:600}
+svg .tok{fill:var(--ok);font-weight:600}
+svg .tbad{fill:var(--bad);font-weight:600}
+svg .n{stroke:var(--new);fill:var(--newfill);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+svg .o{stroke:var(--old);fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+svg .arr{stroke:var(--line);stroke-width:1.5;fill:none}
+svg .arrn{stroke:var(--new);stroke-width:2;fill:none}
+svg .dash{stroke-dasharray:4 4}
+svg .panel{fill:none;stroke:var(--old);stroke-width:1;stroke-dasharray:3 3}
+svg .lane{fill:var(--card);stroke:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--line)"/></marker><marker id="ahn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--new)"/></marker><symbol id="s-person" viewBox="0 0 60 44"><circle cx="30" cy="11" r="8"/><path d="M15 42 Q15 23 30 23 Q45 23 45 42 Z"/></symbol><symbol id="s-ai" viewBox="0 0 60 44"><path d="M30 3 L51 15 L51 31 L30 42 L9 31 L9 15 Z"/><path d="M30 13 L33 20 L40 22 L33 24 L30 31 L27 24 L20 22 L27 20 Z"/></symbol><symbol id="s-repo" viewBox="0 0 60 44"><path d="M5 9 H22 L26 5 H55 V40 H5 Z"/><path d="M5 14 H55"/></symbol><symbol id="s-doc" viewBox="0 0 60 44"><path d="M14 3 H38 L46 11 V41 H14 Z"/><path d="M20 18 H40 M20 25 H40 M20 32 H33"/></symbol><symbol id="s-key" viewBox="0 0 60 44"><circle cx="18" cy="22" r="10"/><path d="M28 22 H54 M46 22 V30 M52 22 V28"/></symbol><symbol id="s-gate" viewBox="0 0 60 44"><rect x="13" y="5" width="34" height="34" rx="7"/><path d="M21 22 L28 29 L40 15"/></symbol><symbol id="s-board" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M21 5 V39 M38 5 V39"/><rect x="8" y="11" width="9" height="6"/><rect x="8" y="21" width="9" height="6"/><rect x="25" y="11" width="9" height="6"/><rect x="42" y="11" width="9" height="6"/></symbol><symbol id="s-runner" viewBox="0 0 60 44"><circle cx="30" cy="22" r="18"/><path d="M25 13 L39 22 L25 31 Z"/></symbol><symbol id="s-page" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M4 13 H56"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/></symbol><symbol id="s-server" viewBox="0 0 60 44"><rect x="9" y="4" width="42" height="36" rx="4"/><path d="M15 15 H45 M15 25 H45"/><circle cx="43" cy="33" r="1.6"/></symbol><symbol id="s-db" viewBox="0 0 60 44"><path d="M8 10 V34 A22 6 0 0 0 52 34 V10"/><ellipse cx="30" cy="10" rx="22" ry="6"/></symbol><symbol id="s-bucket" viewBox="0 0 60 44"><path d="M6 8 L12 40 H48 L54 8"/><ellipse cx="30" cy="8" rx="24" ry="4"/></symbol><symbol id="s-lb" viewBox="0 0 60 44"><path d="M30 3 L56 22 L30 41 L4 22 Z"/><path d="M18 22 H42 M34 15 L42 22 L34 29"/></symbol><symbol id="s-queue" viewBox="0 0 60 44"><rect x="4" y="10" width="52" height="24" rx="3"/><path d="M17 10 V34 M30 10 V34 M43 10 V34"/></symbol><symbol id="s-account" viewBox="0 0 60 44"><path d="M15 36 Q5 36 6 27 Q7 19 16 19 Q18 8 30 8 Q41 8 44 17 Q54 17 55 27 Q55 36 45 36 Z"/></symbol><symbol id="s-lock" viewBox="0 0 60 44"><rect x="16" y="19" width="28" height="22" rx="3"/><path d="M22 19 V13 Q22 5 30 5 Q38 5 38 13 V19"/><circle cx="30" cy="30" r="2.5"/></symbol><symbol id="s-id" viewBox="0 0 60 44"><rect x="6" y="8" width="48" height="28" rx="4"/><circle cx="19" cy="20" r="5"/><path d="M11 31 Q19 24 27 31 M33 17 H48 M33 24 H45"/></symbol><symbol id="s-shell" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M12 16 L19 22 L12 28 M24 29 H36"/></symbol><symbol id="s-bell" viewBox="0 0 60 44"><path d="M18 33 V21 Q18 8 30 8 Q42 8 42 21 V33 L46 37 H14 Z"/><path d="M26 40 Q30 43 34 40"/></symbol><symbol id="s-tag" viewBox="0 0 60 44"><path d="M5 22 L19 7 H54 V37 H19 Z"/><circle cx="21" cy="22" r="3"/></symbol></defs></svg>
+<main>
+
+<p class="kicker"><a href="index.html">교재</a> · M0 · 2장</p>
+<h1>2장. root를 잠그고 평소용 사용자로 들어가기</h1>
+<p class="lead">만능 열쇠는 금고에 넣고, 평소에는 이름이 붙은 열쇠를 써요.</p>
+
+<h2>이번 장에서 할 일</h2>
+<figure><svg viewBox="0 0 360 296" role="img" aria-label="M0 지도. 이번 장에 새로 생기는 것은 root 잠금과 평소 사용자"><rect x="4" y="108" width="352" height="184" rx="12" class="o"/><text x="16" y="282" font-size="12" text-anchor="start" class="ts">AWS 계정 · 서울 리전</text><use href="#s-person" class="o" x="10" y="20" width="60" height="44"/><text x="76" y="46" font-size="13" text-anchor="start" class="ts">나</text><use href="#s-runner" class="o" x="290" y="20" width="60" height="44"/><text x="282" y="46" font-size="12" text-anchor="end" class="ts">GitHub Actions</text><g><use href="#s-lock" class="n" x="48" y="130" width="44" height="32"/><text x="70" y="180" font-size="12" text-anchor="middle" class="tn">root 잠금</text></g><g><use href="#s-person" class="n" x="158" y="130" width="44" height="32"/><text x="180" y="180" font-size="12" text-anchor="middle" class="tn">평소 사용자</text></g><g opacity="0.35"><use href="#s-key" class="o" x="268" y="130" width="44" height="32"/><text x="290" y="180" font-size="12" text-anchor="middle" class="ts">Actions 역할</text></g><g opacity="0.35"><use href="#s-tag" class="o" x="48" y="204" width="44" height="32"/><text x="70" y="254" font-size="12" text-anchor="middle" class="ts">비용 태그</text></g><g opacity="0.35"><use href="#s-bell" class="o" x="158" y="204" width="44" height="32"/><text x="180" y="254" font-size="12" text-anchor="middle" class="ts">예산 알림</text></g><g opacity="0.35"><use href="#s-bucket" class="o" x="268" y="204" width="44" height="32"/><text x="290" y="254" font-size="12" text-anchor="middle" class="ts">상태 저장소</text></g><g><path d="M40 66 V118 H180 V126" class="arrn" marker-end="url(#ahn)"/></g><g opacity="0.35"><path d="M320 66 V118 H290 V126" class="arr" marker-end="url(#ah)"/><text x="328" y="96" font-size="11" text-anchor="start" class="ts">토큰</text></g><g opacity="0.35"><path d="M290 188 V200" class="arr" marker-end="url(#ah)"/></g><text x="180" y="92" font-size="13" text-anchor="middle" class="tn">이번 장: root 잠금과 평소 사용자</text></svg></figure>
+
+<p>root에 MFA를 걸고, 매일 쓸 사용자를 IAM Identity Center로 만들어요. 계정 보안이라 모두 내가 직접 해요.</p>
+
+<h2>왜 필요한가</h2>
+<figure><svg viewBox="0 0 360 346" role="img" aria-label="전: root 비밀번호 하나로 계정 전체에 들어간다. 후: root는 MFA로 잠그고, 평소에는 MFA가 걸린 평소용 사용자로 임시 권한을 받아 들어간다."><rect x="4" y="4" width="352" height="130" rx="10" class="panel"/><text x="16" y="24" font-size="13" text-anchor="start" class="ts" font-weight="600">전</text><use href="#s-person" class="o" x="14" y="36" width="60" height="44"/><text x="44" y="96" font-size="12" text-anchor="middle" class="ts">나</text><use href="#s-key" class="o" x="116" y="36" width="60" height="44"/><text x="146" y="96" font-size="12" text-anchor="middle" class="ts">root 비밀번호</text><use href="#s-account" class="o" x="236" y="36" width="60" height="44"/><text x="266" y="96" font-size="12" text-anchor="middle" class="ts">계정 전체</text><path d="M76 58 H112" class="arr" marker-end="url(#ah)"/><path d="M180 58 H232" class="arr" marker-end="url(#ah)"/><text x="180" y="120" font-size="12" text-anchor="middle" class="tbad">✗ 비밀번호 하나 새면 전부 뚫린다</text><rect x="4" y="146" width="352" height="196" rx="10" class="panel"/><text x="16" y="166" font-size="13" text-anchor="start" class="tn">후</text><use href="#s-lock" class="n" x="236" y="176" width="60" height="44"/><text x="266" y="234" font-size="12" text-anchor="middle" class="tn">root: MFA로 잠금</text><text x="266" y="250" font-size="11" text-anchor="middle" class="ts">평소엔 안 씀</text><use href="#s-person" class="o" x="14" y="266" width="60" height="44"/><text x="44" y="326" font-size="12" text-anchor="middle" class="ts">나</text><use href="#s-id" class="n" x="116" y="266" width="60" height="44"/><text x="146" y="326" font-size="12" text-anchor="middle" class="tn">평소 사용자+MFA</text><use href="#s-account" class="o" x="236" y="266" width="60" height="44"/><text x="266" y="326" font-size="12" text-anchor="middle" class="ts">계정</text><path d="M76 288 H112" class="arrn" marker-end="url(#ahn)"/><path d="M180 288 H232" class="arrn" marker-end="url(#ahn)"/><text x="206" y="280" font-size="11" text-anchor="middle" class="tn">임시 권한</text></svg></figure>
+<p>root는 권한을 줄일 수 없는 유일한 사용자예요. 비밀번호 하나가 새면 결제 정보까지 모두 넘어가요. 그래서 root는 잠가 두고, 평소에는 따로 만든 사용자로 들어가요.</p>
+
+<h2>새로 등장하는 것</h2>
+<figure><svg viewBox="0 0 360 132" role="img" aria-label="IAM Identity Center에서 사용자와 권한 세트를 묶어 내 계정에 할당한다"><use href="#s-id" class="n" x="10" y="20" width="60" height="44"/><text x="40" y="82" font-size="12" text-anchor="middle">사용자</text><use href="#s-doc" class="n" x="120" y="20" width="60" height="44"/><text x="150" y="82" font-size="12" text-anchor="middle">권한 세트</text><text x="150" y="98" font-size="10" text-anchor="middle" class="ts">AdministratorAccess</text><use href="#s-account" class="o" x="260" y="20" width="60" height="44"/><text x="290" y="82" font-size="12" text-anchor="middle" class="ts">내 계정</text><path d="M74 42 H116" class="arrn" marker-end="url(#ahn)"/><path d="M184 42 H256" class="arrn" marker-end="url(#ahn)"/><text x="95" y="34" font-size="14" text-anchor="middle" class="tn">+</text><text x="220" y="30" font-size="11" text-anchor="middle" class="tn">할당</text><rect x="4" y="4" width="226" height="104" rx="10" class="panel"/><text x="117" y="124" font-size="12" text-anchor="middle" class="tn">IAM Identity Center</text></svg></figure>
+<div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-lock" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>MFA (다중 인증)</h3><dl>
+<dt>무엇</dt><dd>비밀번호에 더해 내 기기로 한 번 더 확인하는 것. 패스키, 보안 키, 인증 앱이 있어요.</dd><dt>비유</dt><dd>운영툴에 로그인할 때 OTP를 한 번 더 넣는 것.</dd><dt>왜</dt><dd>비밀번호가 새도 내 기기가 없으면 못 들어와요. AWS는 root MFA를 필수로 해서, 첫 로그인 뒤 14일 안에 등록하게 해요.</dd><dt>대안</dt><dd>인증 앱(6자리 숫자). 쓸 수는 있지만 가짜 로그인 페이지에 속기 쉬워서 패스키를 먼저 권해요.</dd></dl></div></div>
+<div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-id" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>IAM Identity Center</h3><dl>
+<dt>무엇</dt><dd>AWS 계정에 들어가는 사람을 관리하는 곳. 사용자에게 권한 세트를 할당하면, 접속 포털에서 그 권한으로 콘솔에 들어가요.</dd><dt>비유</dt><dd>사내 SSO로 로그인하면 내 권한 그룹(GM, QA)에 맞는 운영툴 메뉴만 열리는 것.</dd><dt>왜</dt><dd>들어갈 때마다 몇 시간짜리 임시 권한을 받아서 오래 사는 비밀이 남지 않아요. 켜면 AWS Organizations도 같이 켜져요.</dd><dt>대안</dt><dd>IAM 사용자. 계정 하나에선 더 단순하지만 액세스 키 같은 오래 사는 비밀이 생기기 쉬워요. AWS도 사람에게는 Identity Center를 권해요.</dd></dl></div></div>
+<p>처음엔 혼자라서 관리자 권한(<code>AdministratorAccess</code>) 하나로 시작해요. Claude와 Actions는 이 사용자를 쓰지 않고, 4장에서 만들 역할을 따로 써요.</p>
+
+<h2>실습</h2>
+<figure><svg viewBox="0 0 360 200" role="img" aria-label="실습 7단계를 모두 내가 한다"><rect x="0" y="16" width="360" height="66" rx="8" class="lane"/><rect x="0" y="100" width="360" height="66" rx="8" class="lane"/><text x="8" y="54" font-size="13" text-anchor="start" font-weight="600">나</text><text x="8" y="138" font-size="13" text-anchor="start" font-weight="600">Claude</text><path d="M76.0 44 L120.0 44 L164.0 44 L208.0 44 L252.0 44 L296.0 44 L340.0 44" class="arr"/><circle cx="76.0" cy="44" r="12" fill="var(--bg)"/><circle cx="76.0" cy="44" r="12" class="n"/><text x="76.0" y="48" font-size="12" text-anchor="middle" class="tn">1</text><text x="76.0" y="26" font-size="10" text-anchor="middle">root MFA</text><circle cx="120.0" cy="44" r="12" fill="var(--bg)"/><circle cx="120.0" cy="44" r="12" class="n"/><text x="120.0" y="48" font-size="12" text-anchor="middle" class="tn">2</text><text x="120.0" y="26" font-size="10" text-anchor="middle">켜기</text><circle cx="164.0" cy="44" r="12" fill="var(--bg)"/><circle cx="164.0" cy="44" r="12" class="n"/><text x="164.0" y="48" font-size="12" text-anchor="middle" class="tn">3</text><text x="164.0" y="26" font-size="10" text-anchor="middle">사용자</text><circle cx="208.0" cy="44" r="12" fill="var(--bg)"/><circle cx="208.0" cy="44" r="12" class="n"/><text x="208.0" y="48" font-size="12" text-anchor="middle" class="tn">4</text><text x="208.0" y="26" font-size="10" text-anchor="middle">권한</text><circle cx="252.0" cy="44" r="12" fill="var(--bg)"/><circle cx="252.0" cy="44" r="12" class="n"/><text x="252.0" y="48" font-size="12" text-anchor="middle" class="tn">5</text><text x="252.0" y="26" font-size="10" text-anchor="middle">할당</text><circle cx="296.0" cy="44" r="12" fill="var(--bg)"/><circle cx="296.0" cy="44" r="12" class="n"/><text x="296.0" y="48" font-size="12" text-anchor="middle" class="tn">6</text><text x="296.0" y="26" font-size="10" text-anchor="middle">포털</text><circle cx="340.0" cy="44" r="12" fill="var(--bg)"/><circle cx="340.0" cy="44" r="12" class="n"/><text x="340.0" y="48" font-size="12" text-anchor="middle" class="tn">7</text><text x="340.0" y="26" font-size="10" text-anchor="middle">로그아웃</text><text x="8" y="192" font-size="11" text-anchor="start" class="ts">주황 번호 = 아래 실습 단계</text></svg></figure>
+<p>계정 보안은 주인이 직접 해요. 0장에서 저장소 설정을 내가 했던 것과 같은 이유예요.</p>
+<ol class="steps"><li><span class="who me">나</span>root로 로그인한다. 오른쪽 위 계정 이름 → <b>Security credentials</b> → <b>Assign MFA device</b>에서 패스키나 보안 키를 등록한다.<span class="check">같은 화면의 MFA 목록에 기기가 하나 보인다.</span></li><li><span class="who me">나</span>리전이 서울인지 확인하고 <b>IAM Identity Center</b> 콘솔에서 <b>Enable</b>을 누른다. Organizations와 함께 켜는 쪽을 고른다.<span class="check">Identity Center 대시보드에 리전 <code>ap-northeast-2</code>와 AWS access portal URL이 보인다. 이 URL을 즐겨찾기에 넣는다.</span></li><li><span class="who me">나</span><b>Users</b> → <b>Add user</b>로 내 사용자를 만든다. 이메일로 온 초대에서 비밀번호를 정한다.<span class="check">Users 목록에 내 사용자가 보인다.</span></li><li><span class="who me">나</span><b>Permission sets</b> → <b>Create permission set</b> → Predefined에서 <code>AdministratorAccess</code>를 고른다.<span class="check">Permission sets 목록에 <code>AdministratorAccess</code>가 있다.</span></li><li><span class="who me">나</span><b>AWS accounts</b>에서 내 계정을 고르고 <b>Assign users or groups</b>로 내 사용자와 <code>AdministratorAccess</code>를 묶는다.<span class="check">계정 옆에 할당이 하나 보인다.</span></li><li><span class="who me">나</span>access portal URL로 로그인하고, 내 사용자에도 MFA 기기를 등록한다.<span class="check">포털에 내 계정과 <code>AdministratorAccess</code>가 보이고, 누르면 콘솔이 열린다.</span></li><li><span class="who me">나</span>root에서 로그아웃한다. 이제 root는 결제 정보 변경 같은 몇 가지 일에만 쓴다.<span class="check">콘솔 오른쪽 위 이름이 root가 아니라 권한 세트와 내 사용자 이름이다.</span></li></ol>
+
+<h2>확인 질문</h2>
+<figure><svg viewBox="0 0 360 60" role="img" aria-label="확인 질문"><use href="#s-person" class="o" x="0" y="8" width="60" height="44"/><text x="70" y="30" font-size="13" text-anchor="start" class="ts">답을 떠올린 뒤 펼쳐 보세요.</text></svg></figure>
+<details><summary>1. root에 MFA를 걸었는데도 평소에 쓰지 않는 이유는 뭘까요?</summary><p>root는 권한을 줄일 수 없어요. 실수 한 번이 계정 전체에 닿아요. 평소 사용자는 권한 세트를 바꿔 줄일 수 있어요.</p></details>
+<details><summary>2. 포털 비밀번호가 새면 어떻게 될까요?</summary><p>MFA 기기가 없으면 로그인이 막혀요. 그래서 평소 사용자에도 MFA를 걸어요.</p></details>
+<details><summary>3. Identity Center 대신 IAM 사용자를 써도 되는 경우는 언제일까요?</summary><p>계정이 하나뿐이고 잠깐 실험하고 버릴 때예요. 이 프로젝트는 오래 쓰고 나중에 계정을 나눌 수도 있어서 Identity Center로 시작해요.</p></details>
+
+<h2>비용</h2>
+<figure><svg viewBox="0 0 360 100" role="img" aria-label="이번 장 0원"><path d="M10 70 H350" class="arr"/><rect x="48.66666666666666" y="66" width="36" height="4" class="n"/><text x="66.66666666666666" y="54" font-size="14" text-anchor="middle" class="tn">$0</text><text x="66.66666666666666" y="92" font-size="11" text-anchor="middle" class="tn">MFA</text><rect x="162.0" y="66" width="36" height="4" class="n"/><text x="180.0" y="54" font-size="14" text-anchor="middle" class="tn">$0</text><text x="180.0" y="92" font-size="11" text-anchor="middle" class="tn">Identity Center</text><rect x="275.3333333333333" y="66" width="36" height="4" class="n"/><text x="293.3333333333333" y="54" font-size="14" text-anchor="middle" class="tn">$0</text><text x="293.3333333333333" y="92" font-size="11" text-anchor="middle" class="tn">Organizations</text></svg></figure>
+<p>이번 장에 새로 켠 것은 모두 추가 요금이 없어요. 끌 것도 없어요.</p>
+<p class="src">출처(2026-12-18 확인): <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html">IAM 비용 안내(IAM, Identity Center, STS 추가 요금 없음)</a>, <a href="https://docs.aws.amazon.com/organizations/latest/userguide/pricing.html">Organizations 요금</a>, <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/enable-mfa-for-root.html">root MFA</a>, <a href="https://docs.aws.amazon.com/singlesignon/latest/userguide/identity-center-instances.html">Identity Center 인스턴스</a>.</p>
+
+<h2>다음 장</h2>
+<p>손으로 콘솔을 누르는 건 여기까지예요. 다음 장부터는 Terraform 코드로 만드는데, Terraform은 무엇을 만들었는지 기억할 곳이 먼저 필요해요.</p>
+<nav class="pager"><a href="01-aws-account.html">← 1장</a><a href="03-terraform-state.html">3장 →</a></nav>
+
+</main>
+</body>
+</html>
