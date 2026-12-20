@@ -1,0 +1,71 @@
+# PR 브랜치 이름과 바뀐 폴더가 맞는지 검사한다. master 규칙의 필수 검사 branch-paths가 이 잡이다.
+#
+# 브랜치 이름 규칙 (이름/아무거나, 예: textbook/m0, server/chat-room)
+#   textbook/  textbook/ 만
+#   server/    services/ 만
+#   infra/     infra/ 와 .github/workflows/
+#   docs/      docs/, README.md, CLAUDE.md, LICENSE
+#   ci/        .github/ 와 .gitignore
+# 바뀐 파일이 하나라도 규칙 밖이거나 이름이 목록에 없으면 실패한다.
+#
+# pull_request로 돌아서 PR 브랜치에 있는 이 파일로 실행된다. 그래서 PR이 이 파일을 고치면 검사를 속일 수 있다.
+# 자동 머지는 이 검사 결과만 믿지 않는다. textbook-merge.yml이 master 버전으로 같은 검사를 다시 한다.
+# 같은 규칙이 textbook-merge.yml에도 있다. 하나를 바꾸면 둘 다 바꾼다.
+name: 브랜치와 폴더 검사
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+concurrency:
+  group: branch-paths-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  pull-requests: read
+
+jobs:
+  branch-paths:
+    name: branch-paths
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - run: |
+          set -euo pipefail
+          prefix="${HEAD_REF%%/*}"
+          case "$prefix" in
+            textbook) allow='^textbook/' ;;
+            server)   allow='^services/' ;;
+            infra)    allow='^(infra/|\.github/workflows/)' ;;
+            docs)     allow='^(docs/|README\.md$|CLAUDE\.md$|LICENSE$)' ;;
+            ci)       allow='^(\.github/|\.gitignore$)' ;;
+            *)        allow='' ;;
+          esac
+          if [ "$HEAD_REF" = "$prefix" ]; then allow=''; fi
+          if [ -z "$allow" ]; then
+            echo "::error::브랜치 이름이 규칙에 없어요: $HEAD_REF"
+            exit 1
+          fi
+
+          : > files.txt
+          page=1
+          while :; do
+            got=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100&page=$page" \
+              --jq '.[] | .filename, (.previous_filename // empty)')
+            [ -z "$got" ] && break
+            printf '%s\n' "$got" >> files.txt
+            page=$((page + 1))
+          done
+          sort -u -o files.txt files.txt
+
+          bad=$(grep -Ev "$allow" files.txt || true)
+          if [ -n "$bad" ]; then
+            echo "::error::$prefix/ 브랜치가 허용 폴더 밖 파일을 바꿨어요"
+            printf '%s\n' "$bad"
+            exit 1
+          fi
+          echo "$prefix/ 브랜치, 바뀐 파일 $(wc -l < files.txt)개 모두 허용 폴더 안"
