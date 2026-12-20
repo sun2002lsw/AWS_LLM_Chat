@@ -1,0 +1,70 @@
+# textbook/ PR이 브랜치와 폴더 검사를 통과하면 머지하고 교재 공개를 부른다.
+#
+# workflow_run이라 PR 브랜치가 아니라 master에 있는 이 파일로 돈다. PR이 고칠 수 없다.
+# 검사 결과를 그대로 믿지 않고, 브랜치 이름과 바뀐 파일을 여기서 다시 확인한 뒤에만 머지한다.
+# PR 코드는 내려받지 않고 API로 파일 목록만 읽는다.
+# 이 워크플로가 한 머지는 push로 다른 워크플로를 깨우지 못해서 textbook-pages.yml을 직접 부른다.
+name: 교재 PR 머지
+
+on:
+  workflow_run:
+    workflows: ["브랜치와 폴더 검사"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'textbook/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    concurrency:
+      group: textbook-merge-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - run: |
+          set -euo pipefail
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+            --jq "[.[] | select(.state == \"open\" and .head.ref == \"$BRANCH\" and .base.ref == \"master\")] | .[0].number // empty")
+          if [ -z "$pr" ]; then echo "열린 PR이 없어요"; exit 0; fi
+
+          info=$(gh api "repos/$REPO/pulls/$pr" \
+            --jq '[.head.sha, .head.ref, .head.repo.full_name, (.draft|tostring)] | @tsv')
+          IFS=$'\t' read -r head ref repo draft <<< "$info"
+          if [ "$head" != "$SHA" ] || [ "$ref" != "$BRANCH" ] || [ "$repo" != "$REPO" ] || [ "$draft" != "false" ]; then
+            echo "검사한 커밋이 PR 머리와 다르거나 초안이에요. 머지하지 않아요."
+            exit 0
+          fi
+
+          : > files.txt
+          page=1
+          while :; do
+            got=$(gh api "repos/$REPO/pulls/$pr/files?per_page=100&page=$page" \
+              --jq '.[] | .filename, (.previous_filename // empty)')
+            [ -z "$got" ] && break
+            printf '%s\n' "$got" >> files.txt
+            page=$((page + 1))
+          done
+          sort -u -o files.txt files.txt
+          if [ ! -s files.txt ]; then echo "바뀐 파일이 없어요"; exit 1; fi
+          bad=$(grep -Ev '^textbook/' files.txt || true)
+          if [ -n "$bad" ]; then
+            echo "::error::textbook/ 밖 파일이 있어서 머지하지 않아요"
+            printf '%s\n' "$bad"
+            exit 1
+          fi
+
+          gh pr merge "$pr" --repo "$REPO" --squash --match-head-commit "$SHA"
+          gh workflow run textbook-pages.yml --repo "$REPO" --ref master
