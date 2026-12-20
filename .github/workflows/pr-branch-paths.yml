@@ -1,0 +1,120 @@
+# PR 브랜치 이름과 바뀐 폴더가 맞는지 검사하고, textbook/ PR은 바로 머지한다.
+#
+# 브랜치 이름 규칙 (이름/아무거나, 예: textbook/m0, server/chat-room)
+#   textbook/  textbook/ 만
+#   server/    services/ 만
+#   infra/     infra/ 와 .github/workflows/
+#   docs/      docs/, README.md, CLAUDE.md, LICENSE
+#   ci/        .github/ 와 .gitignore
+# 바뀐 파일이 하나라도 규칙 밖이거나 이름이 목록에 없으면 branch-paths 검사가 실패한다.
+#
+# textbook/ PR은 같은 저장소 브랜치이고 초안이 아니며 검사를 통과하면 이 워크플로가 바로 머지한다.
+# 다른 PR은 사람이 머지한다. 저장소의 Allow auto-merge는 꺼 둔다.
+#
+# pull_request_target이라 master에 있는 이 파일로 돈다. PR이 이 파일을 고쳐도 검사는 바뀌지 않는다.
+# PR 코드는 내려받지 않고 API로 파일 목록만 읽는다.
+# 검사 결과는 PR 머리 커밋에 branch-paths 체크로 직접 남긴다. master 규칙의 필수 검사가 이 이름을 본다.
+name: 브랜치와 폴더 검사
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+concurrency:
+  group: branch-paths-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      checks: write
+      pull-requests: read
+    outputs:
+      ok: ${{ steps.paths.outputs.ok }}
+      prefix: ${{ steps.paths.outputs.prefix }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - id: paths
+        run: |
+          set -euo pipefail
+          prefix="${HEAD_REF%%/*}"
+          case "$prefix" in
+            textbook) allow='^textbook/' ;;
+            server)   allow='^services/' ;;
+            infra)    allow='^(infra/|\.github/workflows/)' ;;
+            docs)     allow='^(docs/|README\.md$|CLAUDE\.md$|LICENSE$)' ;;
+            ci)       allow='^(\.github/|\.gitignore$)' ;;
+            *)        allow='' ;;
+          esac
+          if [ "$HEAD_REF" = "$prefix" ]; then allow=''; fi
+
+          : > files.txt
+          page=1
+          while :; do
+            got=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100&page=$page" \
+              --jq '.[] | .filename, (.previous_filename // empty)')
+            [ -z "$got" ] && break
+            printf '%s\n' "$got" >> files.txt
+            page=$((page + 1))
+          done
+          sort -u -o files.txt files.txt
+
+          if [ -z "$allow" ]; then
+            title="브랜치 이름이 규칙에 없어요: $HEAD_REF"
+            bad=""
+          else
+            bad=$(grep -Ev "$allow" files.txt || true)
+            if [ -n "$bad" ]; then title="$prefix/ 브랜치가 허용 폴더 밖 파일을 바꿨어요"; fi
+          fi
+
+          if [ -z "$allow" ] || [ -n "$bad" ]; then
+            conclusion=failure
+            summary=$(printf '허용 폴더 밖 파일:\n%s\n' "$bad")
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            conclusion=success
+            title="$prefix/ 브랜치, 바뀐 파일 $(wc -l < files.txt)개 모두 허용 폴더 안"
+            summary="$title"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+          echo "$title"; [ -n "${bad:-}" ] && printf '%s\n' "$bad" || true
+
+          jq -n --arg sha "$SHA" --arg c "$conclusion" --arg t "$title" --arg s "$summary" \
+            '{name:"branch-paths", head_sha:$sha, status:"completed", conclusion:$c,
+              output:{title:$t, summary:$s}}' \
+            | gh api -X POST "repos/$REPO/check-runs" --input - > /dev/null
+
+          [ "$conclusion" = success ]
+
+  merge-textbook:
+    needs: check
+    if: >-
+      needs.check.outputs.ok == 'true' &&
+      needs.check.outputs.prefix == 'textbook' &&
+      startsWith(github.event.pull_request.head.ref, 'textbook/') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # 검사한 커밋 그대로일 때만 머지한다. 그새 커밋이 더 올라오면 머지하지 않고 새 실행을 기다린다.
+      - run: gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$SHA"
+      # 이 워크플로가 한 머지는 push 이벤트로 다른 워크플로를 깨우지 못해서 교재 공개를 직접 부른다.
+      - run: gh workflow run textbook-pages.yml --repo "$REPO" --ref master
