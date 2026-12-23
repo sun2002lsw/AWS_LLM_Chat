@@ -1,0 +1,19 @@
+# GitHub Actions가 AWS 키 없이 AWS에 들어가지는지 확인한다. Actions 탭에서 손으로 돌린다.
+# AWS_ACCOUNT_ID는 비밀이 아니라 계정 번호라서 Secret이 아니라 Variable에 둔다.
+name: AWS 연결 확인
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write # GitHub에서 토큰을 받는 데 필요하다
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/github-actions-apply
+          aws-region: ap-northeast-2
+      - run: aws sts get-caller-identity
