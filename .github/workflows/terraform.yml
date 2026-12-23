@@ -1,0 +1,87 @@
+# infra/cost의 Terraform을 돌린다.
+#   PR:           plan 역할(읽기만)로 무엇이 바뀔지 계산해 PR에 댓글로 단다
+#   master 머지:  apply 역할로 실제로 바꾼다
+# infra/bootstrap은 이 워크플로가 쓸 역할을 만드는 곳이라 여기서 돌리지 않고 CloudShell에서 돌린다.
+name: Terraform
+
+on:
+  pull_request:
+    paths: ["infra/cost/**", ".github/workflows/terraform.yml"]
+  push:
+    branches: [master]
+    paths: ["infra/cost/**", ".github/workflows/terraform.yml"]
+
+permissions:
+  contents: read
+  id-token: write # AWS 역할을 맡는 데 필요하다
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: infra/cost
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_VAR_alert_email: ${{ secrets.BUDGET_ALERT_EMAIL }}
+  STATE_BUCKET: llm-chat-tfstate-${{ vars.AWS_ACCOUNT_ID }}-ap-northeast-2-an
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write # 댓글을 다는 데 필요하다
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/github-actions-plan
+          aws-region: ap-northeast-2
+      - run: terraform init -input=false -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
+      - run: terraform fmt -check && terraform validate
+      # 읽기만 하는 역할이라 잠금 파일을 쓰지 못한다. plan은 상태를 바꾸지 않아서 잠그지 않아도 된다.
+      - run: terraform plan -input=false -lock=false -out=plan.bin
+      - name: plan 결과를 PR 댓글로 달기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # 댓글은 누구나 볼 수 있다. 메일 주소가 섞이면 달지 않는다.
+          terraform show -no-color plan.bin > plan.txt
+          if grep -qiF "$TF_VAR_alert_email" plan.txt; then
+            echo "::error::plan 결과에 메일 주소가 있어서 댓글을 달지 않았어요"
+            exit 1
+          fi
+          {
+            echo "### Terraform plan"
+            grep -E '^(Plan:|No changes)' plan.txt || true
+            printf '\n<details><summary>전체 보기</summary>\n\n```\n'
+            head -c 60000 plan.txt
+            printf '\n```\n\n</details>\n'
+          } > comment.md
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md --edit-last --create-if-none
+
+  apply:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/github-actions-apply
+          aws-region: ap-northeast-2
+      - run: terraform init -input=false -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
+      - run: terraform apply -input=false -auto-approve
