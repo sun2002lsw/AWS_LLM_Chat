@@ -1,0 +1,5 @@
+# 실행하면 생기는 파일. 상태 파일에는 비밀값이 들어갈 수 있어서 절대 커밋하지 않는다.
+.terraform/
+*.tfstate
+*.tfstate.*
+*_override.tf
