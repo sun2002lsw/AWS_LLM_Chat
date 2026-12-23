@@ -42,6 +42,18 @@ summary{cursor:pointer;font-weight:600}
 details p{margin:.6em 0 .2em}
 nav.pager{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font-size:.9rem}
 .src{color:var(--muted);font-size:.8rem}
+.screen{background:var(--card);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.92rem}
+.screen .where{color:var(--muted);margin:0 0 4px}
+.screen table{border-collapse:collapse;width:100%}
+.screen th,.screen td{text-align:left;vertical-align:top;padding:4px 6px;border-top:1px solid var(--old)}
+.screen th{color:var(--muted);font-weight:500;width:38%;overflow-wrap:anywhere}
+.screen td.keep{color:var(--muted)}
+.warn{border-left:3px solid var(--bad);background:var(--card);border-radius:0 10px 10px 0;padding:8px 12px;margin:10px 0}
+.warn b:first-child{color:var(--bad)}
+.terms{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;background:var(--card);border-radius:10px;padding:10px 14px;font-size:.93rem}
+.terms dt{font-weight:600}
+.terms dd{margin:0}
+ol.steps>li{margin-bottom:1.4em}
 /* SVG 공통: n=이번에 새로 생김, o=이미 있음/아직 아님 */
 svg text{fill:var(--fg);font-family:inherit}
 svg .ts{fill:var(--muted)}
@@ -63,8 +75,8 @@ svg .lane{fill:var(--card);stroke:none}
 
 <p class="kicker">AWS_LLM_Chat 교재</p>
 <h1>LLM 채팅 서비스를 만들며 배우는 AWS</h1>
-<p class="lead">서비스를 직접 만들고, 부하로 무너뜨리고, 측정한 문제를 근거로 키워요.</p>
-<figure><svg viewBox="0 0 360 150" role="img" aria-label="전체 여정에서 지금은 M0, AWS 기반 만들기에 있다"><path d="M45 30 H315" class="arr"/><circle cx="45" cy="30" r="9" class="o"/><text x="45" y="60" font-size="12" text-anchor="middle" class="ts">0장</text><text x="45" y="76" font-size="13" text-anchor="middle" class="ts">작업 공간</text><use href="#s-repo" class="o" x="15" y="90" width="60" height="44"/><circle cx="135" cy="30" r="9" class="n"/><text x="135" y="60" font-size="12" text-anchor="middle" class="tn">M0</text><text x="135" y="76" font-size="13" text-anchor="middle" class="tn">AWS 기반</text><use href="#s-key" class="n" x="105" y="90" width="60" height="44"/><circle cx="225" cy="30" r="9" class="o"/><text x="225" y="60" font-size="12" text-anchor="middle" class="ts">M1~M4</text><text x="225" y="76" font-size="13" text-anchor="middle" class="ts">MVP</text><use href="#s-server" class="o" x="195" y="90" width="60" height="44"/><circle cx="315" cy="30" r="9" class="o"/><text x="315" y="60" font-size="12" text-anchor="middle" class="ts">M5~M14</text><text x="315" y="76" font-size="13" text-anchor="middle" class="ts">키우기</text><use href="#s-server" class="o" x="277" y="96" width="34" height="25"/><use href="#s-server" class="o" x="298" y="88" width="34" height="25"/><use href="#s-server" class="o" x="319" y="96" width="34" height="25"/><text x="135" y="146" font-size="11" text-anchor="middle" class="tn">지금 여기</text></svg></figure>
+<p class="lead">서비스를 직접 만들고, 부하 테스트로 한계를 찾고, 측정한 문제를 근거로 구조를 바꿔요.</p>
+<figure><svg viewBox="0 0 360 150" role="img" aria-label="전체 여정에서 지금은 M0, AWS 기반 만들기에 있다"><path d="M45 30 H315" class="arr"/><circle cx="45" cy="30" r="9" class="o"/><text x="45" y="60" font-size="12" text-anchor="middle" class="ts">0장</text><text x="45" y="76" font-size="13" text-anchor="middle" class="ts">작업 공간</text><use href="#s-repo" class="o" x="15" y="90" width="60" height="44"/><circle cx="135" cy="30" r="9" class="n"/><text x="135" y="60" font-size="12" text-anchor="middle" class="tn">M0</text><text x="135" y="76" font-size="13" text-anchor="middle" class="tn">AWS 기반</text><use href="#s-key" class="n" x="105" y="90" width="60" height="44"/><circle cx="225" cy="30" r="9" class="o"/><text x="225" y="60" font-size="12" text-anchor="middle" class="ts">M1~M4</text><text x="225" y="76" font-size="13" text-anchor="middle" class="ts">MVP</text><use href="#s-server" class="o" x="195" y="90" width="60" height="44"/><circle cx="315" cy="30" r="9" class="o"/><text x="315" y="60" font-size="12" text-anchor="middle" class="ts">M5~M14</text><text x="315" y="76" font-size="13" text-anchor="middle" class="ts">확장</text><use href="#s-server" class="o" x="277" y="96" width="34" height="25"/><use href="#s-server" class="o" x="298" y="88" width="34" height="25"/><use href="#s-server" class="o" x="319" y="96" width="34" height="25"/><text x="135" y="146" font-size="11" text-anchor="middle" class="tn">지금 여기</text></svg></figure>
 <p>한 장에 행위 하나예요. 장은 그 단계에 도착했을 때 써요.</p>
 <h2>목차</h2>
 <h3>0단계 · 작업 공간</h3>
@@ -73,7 +85,7 @@ svg .lane{fill:var(--card);stroke:none}
 </ol>
 <h3>M0 · AWS 기반: 계정, 예산 알림, 비용 태그</h3>
 <ol start="1" class="steps">
-<li><a href="01-aws-account.html"><b>AWS 계정 만들기</b></a><br><span style="color:var(--muted);font-size:.9rem">가입 방식과 플랜 고르기, 서울 리전</span></li><li><a href="02-lock-root.html"><b>root를 잠그고 평소용 사용자로 들어가기</b></a><br><span style="color:var(--muted);font-size:.9rem">MFA, IAM Identity Center, 권한 세트</span></li><li><a href="03-terraform-state.html"><b>Terraform의 기억 장소 만들기</b></a><br><span style="color:var(--muted);font-size:.9rem">상태 파일, S3 버킷, CloudShell로 처음 한 번</span></li><li><a href="04-oidc.html"><b>GitHub Actions에 키 없이 AWS 열어주기</b></a><br><span style="color:var(--muted);font-size:.9rem">OIDC, IAM 역할과 신뢰 정책, 임시 자격 증명</span></li><li><a href="05-budget-alert.html"><b>예산 알림 걸기</b></a><br><span style="color:var(--muted);font-size:.9rem">AWS Budgets, Cost Anomaly Detection</span></li><li><a href="06-cost-tags.html"><b>비용에 이름표 붙이기</b></a><br><span style="color:var(--muted);font-size:.9rem">비용 할당 태그, Terraform 기본 태그, Cost Explorer</span></li>
+<li><a href="01-aws-account.html"><b>AWS 계정 만들기</b></a><br><span style="color:var(--muted);font-size:.9rem">가입 방식과 플랜 고르기, 서울 리전</span></li><li><a href="02-lock-root.html"><b>root에 MFA를 걸고 평소용 사용자 만들기</b></a><br><span style="color:var(--muted);font-size:.9rem">MFA, IAM Identity Center, 권한 세트</span></li><li><a href="03-terraform-state.html"><b>Terraform 상태 저장소 만들기</b></a><br><span style="color:var(--muted);font-size:.9rem">상태 파일, S3 버킷, CloudShell로 처음 한 번</span></li><li><a href="04-oidc.html"><b>GitHub Actions가 키 없이 AWS에 들어가게 하기</b></a><br><span style="color:var(--muted);font-size:.9rem">OIDC, IAM 역할과 신뢰 정책, 임시 자격 증명</span></li><li><a href="05-budget-alert.html"><b>예산 알림 걸기</b></a><br><span style="color:var(--muted);font-size:.9rem">AWS Budgets, Cost Anomaly Detection</span></li><li><a href="06-cost-tags.html"><b>비용 할당 태그 켜기</b></a><br><span style="color:var(--muted);font-size:.9rem">비용 할당 태그, Terraform 기본 태그, Cost Explorer</span></li>
 </ol>
 <h3 style="color:var(--muted)">아직 쓰지 않은 장</h3>
 <ul style="color:var(--muted);font-size:.93rem"><li>M1 서버가 인터넷에 뜬다</li><li>M2 채팅방</li><li>M3 회원과 내 캐릭터</li><li>M4 LLM 대화 (MVP 완성)</li><li>M5 부하 테스트 도구와 첫 측정</li><li>M6 수평 확장</li><li>M7 상태 분리: Redis</li><li>M8 데이터베이스 확장</li><li>M9 LLM 비동기화: 큐와 워커</li><li>M10 쿠버네티스 이전: EKS</li><li>M11 GitOps: Argo CD</li><li>M12 서비스 분리와 결제</li><li>M13 대화 엔진 에이전트화</li><li>M14 운영 성숙</li></ul>

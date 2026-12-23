@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>6장. 비용에 이름표 붙이기 · AWS_LLM_Chat 교재</title>
+<title>6장. 비용 할당 태그 켜기 · AWS_LLM_Chat 교재</title>
 <style>
 :root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#6b6b70;--line:#8a8f98;--old:#a3a8b0;--new:#d9480f;--newfill:rgba(217,72,15,.12);--ok:#2b8a3e;--bad:#c92a2a;--card:#f1efe9;--code:#ebe8e0}
 @media (prefers-color-scheme:dark){:root{--bg:#141518;--fg:#e9e9ec;--muted:#a3a3ab;--line:#8c929b;--old:#636974;--new:#ff922b;--newfill:rgba(255,146,43,.16);--ok:#51cf66;--bad:#ff6b6b;--card:#1f2125;--code:#2a2c31}}
@@ -74,11 +74,11 @@ svg .lane{fill:var(--card);stroke:none}
 <main>
 
 <p class="kicker"><a href="index.html">교재</a> · M0 · 6장</p>
-<h1>6장. 비용에 이름표 붙이기</h1>
+<h1>6장. 비용 할당 태그 켜기</h1>
 <p class="lead">청구서를 &ldquo;무엇에 썼나&rdquo;로 나눠 볼 수 있게 해요.</p>
 
 <h2>이번 장에서 할 일</h2>
-<figure><svg viewBox="0 0 360 296" role="img" aria-label="M0 지도. 이번 장에 새로 생기는 것은 비용 태그"><rect x="4" y="108" width="352" height="184" rx="12" class="o"/><text x="16" y="282" font-size="12" text-anchor="start" class="ts">AWS 계정 · 서울 리전</text><use href="#s-person" class="o" x="10" y="20" width="60" height="44"/><text x="76" y="46" font-size="13" text-anchor="start" class="ts">나</text><use href="#s-runner" class="o" x="290" y="20" width="60" height="44"/><text x="282" y="46" font-size="12" text-anchor="end" class="ts">GitHub Actions</text><g><use href="#s-lock" class="o" x="48" y="130" width="44" height="32"/><text x="70" y="180" font-size="12" text-anchor="middle" class="ts">root 잠금</text></g><g><use href="#s-person" class="o" x="158" y="130" width="44" height="32"/><text x="180" y="180" font-size="12" text-anchor="middle" class="ts">평소 사용자</text></g><g><use href="#s-key" class="o" x="268" y="130" width="44" height="32"/><text x="290" y="180" font-size="12" text-anchor="middle" class="ts">Actions 역할</text></g><g><use href="#s-tag" class="n" x="48" y="204" width="44" height="32"/><text x="70" y="254" font-size="12" text-anchor="middle" class="tn">비용 태그</text></g><g><use href="#s-bell" class="o" x="158" y="204" width="44" height="32"/><text x="180" y="254" font-size="12" text-anchor="middle" class="ts">예산 알림</text></g><g><use href="#s-bucket" class="o" x="268" y="204" width="44" height="32"/><text x="290" y="254" font-size="12" text-anchor="middle" class="ts">상태 저장소</text></g><g><path d="M40 66 V118 H180 V126" class="arr" marker-end="url(#ah)"/></g><g><path d="M320 66 V118 H290 V126" class="arr" marker-end="url(#ah)"/><text x="328" y="96" font-size="11" text-anchor="start" class="ts">토큰</text></g><g><path d="M290 188 V200" class="arr" marker-end="url(#ah)"/></g><text x="180" y="92" font-size="13" text-anchor="middle" class="tn">이번 장: 비용 태그</text></svg></figure>
+<figure><svg viewBox="0 0 360 296" role="img" aria-label="M0 지도. 이번 장에 새로 생기는 것은 비용 태그"><rect x="4" y="108" width="352" height="184" rx="12" class="o"/><text x="16" y="282" font-size="12" text-anchor="start" class="ts">AWS 계정 · 서울 리전</text><use href="#s-person" class="o" x="10" y="20" width="60" height="44"/><text x="76" y="46" font-size="13" text-anchor="start" class="ts">나</text><use href="#s-runner" class="o" x="290" y="20" width="60" height="44"/><text x="282" y="46" font-size="12" text-anchor="end" class="ts">GitHub Actions</text><g><use href="#s-lock" class="o" x="48" y="130" width="44" height="32"/><text x="70" y="180" font-size="12" text-anchor="middle" class="ts">root MFA</text></g><g><use href="#s-person" class="o" x="158" y="130" width="44" height="32"/><text x="180" y="180" font-size="12" text-anchor="middle" class="ts">평소 사용자</text></g><g><use href="#s-key" class="o" x="268" y="130" width="44" height="32"/><text x="290" y="180" font-size="12" text-anchor="middle" class="ts">Actions 역할</text></g><g><use href="#s-tag" class="n" x="48" y="204" width="44" height="32"/><text x="70" y="254" font-size="12" text-anchor="middle" class="tn">비용 태그</text></g><g><use href="#s-bell" class="o" x="158" y="204" width="44" height="32"/><text x="180" y="254" font-size="12" text-anchor="middle" class="ts">예산 알림</text></g><g><use href="#s-bucket" class="o" x="268" y="204" width="44" height="32"/><text x="290" y="254" font-size="12" text-anchor="middle" class="ts">상태 저장소</text></g><g><path d="M40 66 V118 H180 V126" class="arr" marker-end="url(#ah)"/></g><g><path d="M320 66 V118 H290 V126" class="arr" marker-end="url(#ah)"/><text x="328" y="96" font-size="11" text-anchor="start" class="ts">토큰</text></g><g><path d="M290 188 V200" class="arr" marker-end="url(#ah)"/></g><text x="180" y="92" font-size="13" text-anchor="middle" class="tn">이번 장: 비용 태그</text></svg></figure>
 
 <p>모든 자원에 <code>project</code>, <code>milestone</code>, <code>component</code> 태그를 붙이고, 청구서를 이 태그로 나눠 보게 켜요.</p>
 
@@ -89,9 +89,9 @@ svg .lane{fill:var(--card);stroke:none}
 <h2>새로 등장하는 것</h2>
 <figure><svg viewBox="0 0 360 92" role="img" aria-label="Terraform 기본 태그가 모든 자원에 붙고, Billing에서 활성화하면 하루 뒤 Cost Explorer에서 나눠 볼 수 있다"><use href="#s-doc" class="n" x="15" y="10" width="60" height="44"/><text x="45" y="70" font-size="12" text-anchor="middle" class="tn">Terraform</text><text x="45" y="86" font-size="11" text-anchor="middle" class="ts">기본 태그</text><use href="#s-tag" class="n" x="105" y="10" width="60" height="44"/><text x="135" y="70" font-size="12" text-anchor="middle" class="tn">모든 자원에</text><text x="135" y="86" font-size="11" text-anchor="middle" class="ts">자동으로 붙음</text><path d="M77 32 H101" class="arrn" marker-end="url(#ahn)"/><use href="#s-page" class="o" x="195" y="10" width="60" height="44"/><text x="225" y="70" font-size="12" text-anchor="middle">Billing에서</text><text x="225" y="86" font-size="11" text-anchor="middle" class="ts">활성화</text><path d="M167 32 H191" class="arr" marker-end="url(#ah)"/><use href="#s-page" class="o" x="285" y="10" width="60" height="44"/><text x="315" y="70" font-size="12" text-anchor="middle">Cost Explorer</text><text x="315" y="86" font-size="11" text-anchor="middle" class="ts">하루 뒤 보기</text><path d="M257 32 H281" class="arr" marker-end="url(#ah)"/></svg></figure>
 <div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-tag" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>비용 할당 태그</h3><dl>
-<dt>무엇</dt><dd>자원에 붙인 키=값 이름표 중에서, 청구서를 나누는 데 쓰겠다고 활성화한 것.</dd><dt>비유</dt><dd>재화 로그에 획득 경로 필드를 붙여 두면 &ldquo;어디서 풀린 골드인지&rdquo; 집계할 수 있는 것.</dd><dt>왜</dt><dd>Cost Explorer에서 <code>milestone=M1</code>처럼 단계별 비용을 봐요. 태그 없는 비용은 따로 보여서 놓친 자원을 찾는 단서가 돼요.</dd><dt>대안</dt><dd>단계마다 AWS 계정을 따로 만들기. 깔끔하지만 계정 관리가 늘어서, 이 규모에선 태그로 충분해요.</dd></dl></div></div>
+<dt>무엇</dt><dd>태그는 AWS 자원에 붙이는 키=값 정보예요(예: <code>milestone=M0</code>). 비용 할당 태그는 그중 청구서를 나누는 데 쓰겠다고 활성화한 키예요.</dd><dt>왜</dt><dd>Cost Explorer에서 <code>milestone=M1</code>처럼 단계별 비용을 봐요. 태그 없는 비용은 따로 보여서 놓친 자원을 찾는 단서가 돼요.</dd><dt>대안</dt><dd>단계마다 AWS 계정을 따로 만들기. 깔끔하지만 계정 관리가 늘어서, 이 규모에선 태그로 충분해요.</dd></dl></div></div>
 <div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-doc" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>Terraform 기본 태그(default_tags)</h3><dl>
-<dt>무엇</dt><dd>provider 설정에 한 번 적으면 그 코드가 만드는 모든 자원에 같은 태그가 붙어요.</dd><dt>비유</dt><dd>모든 로그 줄에 서버 ID를 자동으로 찍어 주는 로거 설정.</dd><dt>왜</dt><dd>자원마다 태그를 손으로 붙이면 언젠가 빠뜨려요. 한 곳에 적으면 빠질 일이 없어요.</dd><dt>대안</dt><dd>자원마다 직접 적기. 빠뜨리기 쉬워서 안 골라요.</dd></dl></div></div>
+<dt>무엇</dt><dd>provider는 Terraform이 AWS에 연결하는 설정 블록이에요. 여기에 태그를 한 번 적으면 그 코드가 만드는 모든 자원에 같은 태그가 붙어요.</dd><dt>왜</dt><dd>자원마다 태그를 손으로 붙이면 언젠가 빠뜨려요. 한 곳에 적으면 빠질 일이 없어요.</dd><dt>대안</dt><dd>자원마다 직접 적기. 빠뜨리기 쉬워서 안 골라요.</dd></dl></div></div>
 <p>태그는 3장의 상태 버킷부터 이미 붙어 있어요. 이번 장은 그 태그를 청구서에 쓰겠다고 켜는 일이에요. 태그를 붙인 뒤 활성화 목록에 뜨기까지 최대 24시간, 활성화한 뒤 Cost Explorer에 반영되기까지 다시 최대 24시간 걸려요.</p>
 
 <h2>실습</h2>
@@ -112,7 +112,7 @@ svg .lane{fill:var(--card);stroke:none}
 <p class="src">화면 이름 출처(2026-12-20 확인): <a href="https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html">태그 활성화</a>, <a href="https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/custom-tags.html">관리 계정에서만, aws: 접두사</a>, <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/ce-modify.html">Cost Explorer 기간과 Group by</a>.</p>
 
 <h2>다음 장</h2>
-<p>M0이 끝나면 돈과 권한을 지키는 바닥이 깔려요. 다음 단계(M1)에서는 처음으로 서버가 인터넷에 뜨고, 첫 고정비가 생겨요.</p>
+<p>M0이 끝나면 root MFA, 키 없는 배포 권한, 예산 알림, 비용 태그가 모두 갖춰져요. 다음 단계(M1)에서는 처음으로 서버가 인터넷에 뜨고, 첫 고정비가 생겨요.</p>
 <nav class="pager"><a href="05-budget-alert.html">← 5장</a><a href="index.html">목차 →</a></nav>
 
 </main>
