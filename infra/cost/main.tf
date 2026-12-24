@@ -73,6 +73,12 @@ resource "aws_ce_anomaly_monitor" "account" {
       Values = [data.aws_caller_identity.current.account_id]
     }
   })
+
+  # AWS가 이 값을 돌려줄 때 빈 항목(null)을 덧붙여서, 그대로 두면 Terraform이 매번 바뀐 줄 알고 지웠다 다시 만든다.
+  # 대상이 늘 이 계정이라 바뀔 일이 없으니, 만든 뒤에는 비교하지 않는다.
+  lifecycle {
+    ignore_changes = [monitor_specification]
+  }
 }
 
 # 평소보다 $1 넘게 더 쓰면 하루 한 번 메일로 모아서 보낸다
