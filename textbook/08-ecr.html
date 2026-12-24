@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>8장. 이미지를 ECR에 올리기 · AWS_LLM_Chat 교재</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#6b6b70;--line:#8a8f98;--old:#a3a8b0;--new:#d9480f;--newfill:rgba(217,72,15,.12);--ok:#2b8a3e;--bad:#c92a2a;--card:#f1efe9;--code:#ebe8e0}
+@media (prefers-color-scheme:dark){:root{--bg:#141518;--fg:#e9e9ec;--muted:#a3a3ab;--line:#8c929b;--old:#636974;--new:#ff922b;--newfill:rgba(255,146,43,.16);--ok:#51cf66;--bad:#ff6b6b;--card:#1f2125;--code:#2a2c31}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:680px;margin:0 auto;padding:20px 16px 64px}
+h1{font-size:1.5rem;line-height:1.3;margin:.2em 0 .1em}
+h2{font-size:1.15rem;margin:2.2em 0 .6em;padding-top:.6em;border-top:1px solid var(--old)}
+h3{font-size:1rem;margin:1.2em 0 .3em}
+p{margin:.5em 0}
+a{color:var(--new)}
+.kicker{color:var(--muted);font-size:.85rem;margin:0}
+.lead{font-size:1.05rem}
+figure{margin:12px 0 8px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{color:var(--muted);font-size:.85rem;margin-top:4px}
+code{background:var(--code);padding:.05em .35em;border-radius:4px;font-size:.9em}
+.card{background:var(--card);border-radius:10px;padding:12px 14px;margin:12px 0;display:grid;grid-template-columns:52px 1fr;gap:4px 12px;align-items:start}
+.card svg{width:52px;height:auto}
+.card h3{margin:0 0 4px}
+.card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.93rem}
+.card dt{color:var(--muted);white-space:nowrap}
+.card dd{margin:0}
+ol.steps{padding-left:1.3em}
+ol.steps li{margin:.7em 0}
+.who{display:inline-block;font-size:.75rem;border-radius:999px;padding:0 .55em;margin-right:.3em;border:1px solid currentColor;vertical-align:1px}
+.who.me{color:var(--fg)}
+.who.ai{color:var(--new)}
+.check{display:block;color:var(--muted);font-size:.9rem}
+.check::before{content:"확인 ▸ ";color:var(--ok)}
+.todo{color:var(--new);font-weight:600}
+details{background:var(--card);border-radius:10px;padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin:.6em 0 .2em}
+nav.pager{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font-size:.9rem}
+.src{color:var(--muted);font-size:.8rem}
+.screen{background:var(--card);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.92rem}
+.screen .where{color:var(--muted);margin:0 0 4px}
+.screen table{border-collapse:collapse;width:100%}
+.screen th,.screen td{text-align:left;vertical-align:top;padding:4px 6px;border-top:1px solid var(--old)}
+.screen th{color:var(--muted);font-weight:500;width:38%;overflow-wrap:anywhere}
+.screen td.keep{color:var(--muted)}
+.warn{border-left:3px solid var(--bad);background:var(--card);border-radius:0 10px 10px 0;padding:8px 12px;margin:10px 0}
+.warn b:first-child{color:var(--bad)}
+.terms{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;background:var(--card);border-radius:10px;padding:10px 14px;font-size:.93rem}
+.terms dt{font-weight:600}
+.terms dd{margin:0}
+ol.steps>li{margin-bottom:1.4em}
+/* SVG 공통: n=이번에 새로 생김, o=이미 있음/아직 아님 */
+svg text{fill:var(--fg);font-family:inherit}
+svg .ts{fill:var(--muted)}
+svg .tn{fill:var(--new);font-weight:600}
+svg .tok{fill:var(--ok);font-weight:600}
+svg .tbad{fill:var(--bad);font-weight:600}
+svg .n{stroke:var(--new);fill:var(--newfill);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+svg .o{stroke:var(--old);fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+svg .arr{stroke:var(--line);stroke-width:1.5;fill:none}
+svg .arrn{stroke:var(--new);stroke-width:2;fill:none}
+svg .dash{stroke-dasharray:4 4}
+svg .panel{fill:none;stroke:var(--old);stroke-width:1;stroke-dasharray:3 3}
+svg .lane{fill:var(--card);stroke:none}
+pre{background:var(--code);border-radius:8px;padding:10px 12px;margin:8px 0;overflow-x:auto;font-size:.84rem;line-height:1.55}
+pre code{background:none;padding:0;font-size:inherit;white-space:pre}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--line)"/></marker><marker id="ahn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--new)"/></marker><symbol id="s-person" viewBox="0 0 60 44"><circle cx="30" cy="11" r="8"/><path d="M15 42 Q15 23 30 23 Q45 23 45 42 Z"/></symbol><symbol id="s-ai" viewBox="0 0 60 44"><path d="M30 3 L51 15 L51 31 L30 42 L9 31 L9 15 Z"/><path d="M30 13 L33 20 L40 22 L33 24 L30 31 L27 24 L20 22 L27 20 Z"/></symbol><symbol id="s-repo" viewBox="0 0 60 44"><path d="M5 9 H22 L26 5 H55 V40 H5 Z"/><path d="M5 14 H55"/></symbol><symbol id="s-doc" viewBox="0 0 60 44"><path d="M14 3 H38 L46 11 V41 H14 Z"/><path d="M20 18 H40 M20 25 H40 M20 32 H33"/></symbol><symbol id="s-key" viewBox="0 0 60 44"><circle cx="18" cy="22" r="10"/><path d="M28 22 H54 M46 22 V30 M52 22 V28"/></symbol><symbol id="s-gate" viewBox="0 0 60 44"><rect x="13" y="5" width="34" height="34" rx="7"/><path d="M21 22 L28 29 L40 15"/></symbol><symbol id="s-board" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M21 5 V39 M38 5 V39"/><rect x="8" y="11" width="9" height="6"/><rect x="8" y="21" width="9" height="6"/><rect x="25" y="11" width="9" height="6"/><rect x="42" y="11" width="9" height="6"/></symbol><symbol id="s-runner" viewBox="0 0 60 44"><circle cx="30" cy="22" r="18"/><path d="M25 13 L39 22 L25 31 Z"/></symbol><symbol id="s-page" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M4 13 H56"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/></symbol><symbol id="s-server" viewBox="0 0 60 44"><rect x="9" y="4" width="42" height="36" rx="4"/><path d="M15 15 H45 M15 25 H45"/><circle cx="43" cy="33" r="1.6"/></symbol><symbol id="s-db" viewBox="0 0 60 44"><path d="M8 10 V34 A22 6 0 0 0 52 34 V10"/><ellipse cx="30" cy="10" rx="22" ry="6"/></symbol><symbol id="s-bucket" viewBox="0 0 60 44"><path d="M6 8 L12 40 H48 L54 8"/><ellipse cx="30" cy="8" rx="24" ry="4"/></symbol><symbol id="s-lb" viewBox="0 0 60 44"><path d="M30 3 L56 22 L30 41 L4 22 Z"/><path d="M18 22 H42 M34 15 L42 22 L34 29"/></symbol><symbol id="s-queue" viewBox="0 0 60 44"><rect x="4" y="10" width="52" height="24" rx="3"/><path d="M17 10 V34 M30 10 V34 M43 10 V34"/></symbol><symbol id="s-account" viewBox="0 0 60 44"><path d="M15 36 Q5 36 6 27 Q7 19 16 19 Q18 8 30 8 Q41 8 44 17 Q54 17 55 27 Q55 36 45 36 Z"/></symbol><symbol id="s-lock" viewBox="0 0 60 44"><rect x="16" y="19" width="28" height="22" rx="3"/><path d="M22 19 V13 Q22 5 30 5 Q38 5 38 13 V19"/><circle cx="30" cy="30" r="2.5"/></symbol><symbol id="s-id" viewBox="0 0 60 44"><rect x="6" y="8" width="48" height="28" rx="4"/><circle cx="19" cy="20" r="5"/><path d="M11 31 Q19 24 27 31 M33 17 H48 M33 24 H45"/></symbol><symbol id="s-shell" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M12 16 L19 22 L12 28 M24 29 H36"/></symbol><symbol id="s-bell" viewBox="0 0 60 44"><path d="M18 33 V21 Q18 8 30 8 Q42 8 42 21 V33 L46 37 H14 Z"/><path d="M26 40 Q30 43 34 40"/></symbol><symbol id="s-tag" viewBox="0 0 60 44"><path d="M5 22 L19 7 H54 V37 H19 Z"/><circle cx="21" cy="22" r="3"/></symbol><symbol id="s-image" viewBox="0 0 60 44"><path d="M30 4 L52 14 V32 L30 42 L8 32 V14 Z"/><path d="M8 14 L30 24 L52 14 M30 24 V42"/></symbol><symbol id="s-net" viewBox="0 0 60 44"><rect x="4" y="4" width="52" height="36" rx="4"/><circle cx="16" cy="22" r="5"/><circle cx="44" cy="13" r="5"/><circle cx="44" cy="31" r="5"/><path d="M21 20 L39 14 M21 24 L39 30"/></symbol><symbol id="s-dns" viewBox="0 0 60 44"><circle cx="30" cy="22" r="18"/><path d="M12 22 H48 M30 4 Q18 22 30 40 M30 4 Q42 22 30 40"/></symbol><symbol id="s-cert" viewBox="0 0 60 44"><rect x="8" y="4" width="44" height="28" rx="3"/><path d="M15 12 H36 M15 19 H30"/><circle cx="41" cy="27" r="7"/><path d="M37 33 L35 42 L41 38 L47 42 L45 33"/></symbol><symbol id="s-chart" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M10 31 L20 22 L28 27 L38 13 L50 19"/></symbol><symbol id="s-cdn" viewBox="0 0 60 44"><circle cx="30" cy="22" r="8"/><circle cx="8" cy="8" r="4"/><circle cx="52" cy="8" r="4"/><circle cx="8" cy="36" r="4"/><circle cx="52" cy="36" r="4"/><path d="M23 17 L12 10 M37 17 L48 10 M23 27 L12 34 M37 27 L48 34"/></symbol></defs></svg>
+<main>
+
+<p class="kicker"><a href="index.html">교재</a> · M1 · 8장</p>
+<h1>8장. 이미지를 ECR에 올리기</h1>
+<p class="lead">머지할 때마다 서버 이미지가 AWS의 이미지 저장소에 버전별로 쌓이게 해요.</p>
+
+<h2>이번 장에서 할 일</h2>
+<figure><svg viewBox="0 0 360 312" role="img" aria-label="M1 지도. 이번 장에 새로 생기거나 바뀌는 것은 이미지 저장소"><rect x="4" y="100" width="352" height="184" rx="12" class="o"/><text x="14" y="277" font-size="11" text-anchor="start" class="ts">AWS 계정</text><g opacity="0.35"><rect x="108" y="108" width="134" height="150" rx="8" class="o"/><text x="116" y="252" font-size="11" text-anchor="start" class="ts">VPC</text></g><g opacity="0.35"><path d="M66 26 H102" class="arr" marker-end="url(#ah)"/></g><g><path d="M252 26 H288" class="arrn" marker-end="url(#ahn)"/></g><g><path d="M318 66 V118" class="arrn" marker-end="url(#ahn)"/></g><g opacity="0.35"><path d="M132 66 V84 H175 V118" class="arr" marker-end="url(#ah)"/></g><g opacity="0.35"><path d="M120 66 V92 H48 V118" class="arr" marker-end="url(#ah)"/></g><g opacity="0.35"><path d="M175 176 V200" class="arr" marker-end="url(#ah)"/></g><g opacity="0.35"><path d="M284 148 L203 206" class="arr" marker-end="url(#ah)"/></g><g opacity="0.35"><path d="M203 224 H282" class="arr" marker-end="url(#ah)"/></g><g><use href="#s-person" class="o" x="18" y="12" width="44" height="32"/><text x="40" y="60" font-size="11" text-anchor="middle" class="ts">사용자</text></g><g opacity="0.35"><use href="#s-dns" class="o" x="110" y="12" width="44" height="32"/><text x="132" y="60" font-size="11" text-anchor="middle" class="ts">도메인</text></g><g><use href="#s-image" class="o" x="204" y="12" width="44" height="32"/><text x="226" y="60" font-size="11" text-anchor="middle" class="ts">서버 이미지</text></g><g><use href="#s-runner" class="o" x="296" y="12" width="44" height="32"/><text x="318" y="60" font-size="11" text-anchor="middle" class="ts">Actions</text></g><g opacity="0.35"><use href="#s-cdn" class="o" x="26" y="122" width="44" height="32"/><text x="48" y="170" font-size="11" text-anchor="middle" class="ts">웹 화면</text></g><g opacity="0.35"><use href="#s-cert" class="o" x="26" y="204" width="44" height="32"/><text x="48" y="252" font-size="11" text-anchor="middle" class="ts">인증서</text></g><g opacity="0.35"><use href="#s-lb" class="o" x="153" y="122" width="44" height="32"/><text x="175" y="170" font-size="11" text-anchor="middle" class="ts">로드밸런서</text></g><g opacity="0.35"><use href="#s-server" class="o" x="153" y="204" width="44" height="32"/><text x="175" y="252" font-size="11" text-anchor="middle" class="ts">서버</text></g><g><use href="#s-bucket" class="n" x="288" y="122" width="44" height="32"/><text x="310" y="170" font-size="11" text-anchor="middle" class="tn">이미지 저장소</text></g><g opacity="0.35"><use href="#s-chart" class="o" x="288" y="204" width="44" height="32"/><text x="310" y="252" font-size="11" text-anchor="middle" class="ts">대시보드·알람</text></g><text x="180" y="304" font-size="13" text-anchor="middle" class="tn">이번 장: 이미지 저장소</text></svg></figure>
+<p>7장에서 만든 이미지를 AWS에 보관할 곳을 만들고, GitHub Actions가 이미지를 만들어 올리게 해요. 서버를 띄우는 것은 10장이고, 이번 장은 이미지를 보관하는 데까지예요.</p>
+
+<h2>왜 필요한가</h2>
+<figure><svg viewBox="0 0 360 256" role="img" aria-label="전: 이미지가 CloudShell에만 있어 서버가 가져갈 수 없다. 후: 머지하면 Actions가 이미지를 만들어 ECR에 올리고 서버가 가져간다."><rect x="4" y="4" width="352" height="118" rx="10" class="panel"/><text x="16" y="24" font-size="13" text-anchor="start" class="ts" font-weight="600">전</text><use href="#s-image" class="o" x="42.66666666666666" y="38" width="48" height="35"/><text x="66.66666666666666" y="90" font-size="11" text-anchor="middle" class="ts">이미지</text><use href="#s-shell" class="o" x="156.0" y="38" width="48" height="35"/><text x="180.0" y="90" font-size="11" text-anchor="middle" class="ts">CloudShell</text><use href="#s-server" class="o" x="269.3333333333333" y="38" width="48" height="35"/><text x="293.3333333333333" y="90" font-size="11" text-anchor="middle" class="ts">AWS 서버</text><path d="M95 56 H152" class="arr" marker-end="url(#ah)"/><path d="M208 56 H265" class="arr dash" marker-end="url(#ah)"/><text x="236.66666666666666" y="47" font-size="10" text-anchor="middle" class="tbad">✗</text><text x="180" y="110" font-size="12" text-anchor="middle" class="tbad">✗ 세션이 끝나면 사라지고, 서버가 가져갈 수 없다</text><rect x="4" y="134" width="352" height="118" rx="10" class="panel"/><text x="16" y="154" font-size="13" text-anchor="start" class="tn">후</text><use href="#s-doc" class="o" x="28.5" y="168" width="48" height="35"/><text x="52.5" y="220" font-size="11" text-anchor="middle" class="ts">머지</text><use href="#s-runner" class="o" x="113.5" y="168" width="48" height="35"/><text x="137.5" y="220" font-size="11" text-anchor="middle" class="ts">Actions</text><use href="#s-bucket" class="n" x="198.5" y="168" width="48" height="35"/><text x="222.5" y="220" font-size="11" text-anchor="middle" class="tn">ECR</text><use href="#s-server" class="o" x="283.5" y="168" width="48" height="35"/><text x="307.5" y="220" font-size="11" text-anchor="middle" class="ts">AWS 서버</text><path d="M80 186 H110" class="arrn" marker-end="url(#ahn)"/><path d="M166 186 H194" class="arrn" marker-end="url(#ahn)"/><text x="180.0" y="177" font-size="10" text-anchor="middle" class="tn">push</text><path d="M250 186 H280" class="arrn" marker-end="url(#ahn)"/><text x="265.0" y="177" font-size="10" text-anchor="middle" class="tn">pull</text><text x="180" y="240" font-size="12" text-anchor="middle" class="tok">버전마다 이미지가 남고, 서버가 가져갈 수 있다</text></svg></figure>
+<p>AWS의 서버는 이미지를 인터넷 주소로 내려받아 실행해요. 그래서 이미지를 AWS 안의 정해진 곳에 올려 둬야 해요. 사람이 손으로 올리면 어떤 코드로 만든 이미지인지 헷갈리니, 머지된 코드로 Actions가 만들어요.</p>
+
+<h2>새로 등장하는 것</h2>
+<figure><svg viewBox="0 0 360 92" role="img" aria-label="새로 등장: ECR, 이미지 태그, 서버 이미지"><use href="#s-bucket" class="n" x="32.666666666666664" y="6" width="60" height="44"/><text x="62.666666666666664" y="70" font-size="12" text-anchor="middle" font-weight="600">ECR</text><text x="62.666666666666664" y="86" font-size="11" text-anchor="middle" class="ts">이미지 저장소</text><use href="#s-tag" class="n" x="150.0" y="6" width="60" height="44"/><text x="180.0" y="70" font-size="12" text-anchor="middle" font-weight="600">이미지 태그</text><text x="180.0" y="86" font-size="11" text-anchor="middle" class="ts">커밋 번호 = 버전</text><use href="#s-runner" class="n" x="267.3333333333333" y="6" width="60" height="44"/><text x="297.3333333333333" y="70" font-size="12" text-anchor="middle" font-weight="600">서버 이미지</text><text x="297.3333333333333" y="86" font-size="11" text-anchor="middle" class="ts">만들어 올리는 워크플로</text></svg></figure>
+<div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-bucket" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>Amazon ECR</h3><dl>
+<dt>무엇</dt><dd>Elastic Container Registry. 컨테이너 이미지를 보관하는 AWS 서비스예요. 우리는 <code>llm-chat-api</code>라는 저장소 하나를 만들어요.</dd><dt>왜</dt><dd>10장의 서버가 같은 AWS 계정의 IAM 권한으로 이미지를 내려받아요. 비밀번호를 따로 관리하지 않아도 돼요.</dd><dt>대안</dt><dd>Docker Hub나 GitHub Packages. AWS 밖이라 서버가 내려받을 때 쓸 인증 정보를 따로 만들어 보관해야 해서 안 골라요.</dd></dl></div></div><div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-tag" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>이미지 태그를 커밋 번호로</h3><dl>
+<dt>무엇</dt><dd>이미지마다 그 이미지를 만든 커밋 번호의 앞 7자리를 태그로 붙여요. 예: <code>llm-chat-api:0a3217f</code>. 저장소는 한 번 쓴 태그를 덮어쓰지 못하게(IMMUTABLE) 설정해요.</dd><dt>왜</dt><dd>지금 도는 서버가 어떤 코드인지 태그만 보고 찾을 수 있어요.</dd><dt>대안</dt><dd>늘 <code>latest</code>로 올리기. 같은 이름에 내용이 계속 바뀌어서, 어떤 버전이 도는지 알 수 없어 안 골라요.</dd></dl></div></div><div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-doc" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>폴더마다 나눈 Terraform</h3><dl>
+<dt>무엇</dt><dd>이번 장부터 <code>infra/</code> 아래에 폴더를 여러 개 둬요. 폴더마다 상태 파일이 따로 있어요. 이번 장은 <code>infra/registry</code>를 더해요.</dd><dt>왜</dt><dd>10장부터는 돈이 드는 서버만 껐다 켜요. 폴더가 나뉘어 있어야 서버만 지우고 이미지와 네트워크는 남길 수 있어요.</dd><dt>대안</dt><dd>한 폴더에 모두 넣기. 간단하지만 일부만 지우기 어려워서 안 골라요.</dd></dl></div></div>
+<h3>헷갈리기 쉬운 말</h3>
+<dl class="terms">
+<dt>저장소(repository)</dt><dd>이 장에서는 두 가지예요. GitHub 저장소는 코드를, ECR 저장소는 이미지를 보관해요.</dd>
+<dt>올리기(push)</dt><dd>이미지를 저장소로 보내는 일.</dd>
+<dt>내려받기(pull)</dt><dd>저장소에서 이미지를 가져오는 일.</dd>
+<dt>다이제스트(digest)</dt><dd>이미지 내용으로 계산한 고유한 값. <code>sha256:</code>으로 시작해요. 내용이 한 글자라도 다르면 값이 달라요.</dd>
+<dt>수명 주기 정책</dt><dd>오래된 이미지를 자동으로 지우는 규칙. 최근 10개만 남겨서 보관 요금이 계속 늘지 않게 해요.</dd>
+</dl>
+
+<h2>실습</h2>
+<figure><svg viewBox="0 0 360 200" role="img" aria-label="실습 순서: Claude 코드 PR, 나 plan 읽기, 나 머지, 나 이미지, 나 ECR 확인"><rect x="0" y="16" width="360" height="66" rx="8" class="lane"/><rect x="0" y="100" width="360" height="66" rx="8" class="lane"/><text x="8" y="54" font-size="13" text-anchor="start" font-weight="600">나</text><text x="8" y="138" font-size="13" text-anchor="start" font-weight="600">Claude</text><path d="M76 128 L128 44 L180 44 L232 44 L284 44" class="arr"/><circle cx="76" cy="128" r="12" fill="var(--bg)"/><circle cx="76" cy="128" r="12" class="n"/><text x="76" y="132" font-size="12" text-anchor="middle" class="tn">1</text><text x="76" y="156" font-size="10" text-anchor="middle">코드 PR</text><circle cx="128" cy="44" r="12" fill="var(--bg)"/><circle cx="128" cy="44" r="12" class="n"/><text x="128" y="48" font-size="12" text-anchor="middle" class="tn">2</text><text x="128" y="26" font-size="10" text-anchor="middle">plan 읽기</text><circle cx="180" cy="44" r="12" fill="var(--bg)"/><circle cx="180" cy="44" r="12" class="n"/><text x="180" y="48" font-size="12" text-anchor="middle" class="tn">3</text><text x="180" y="26" font-size="10" text-anchor="middle">머지</text><circle cx="232" cy="44" r="12" fill="var(--bg)"/><circle cx="232" cy="44" r="12" class="n"/><text x="232" y="48" font-size="12" text-anchor="middle" class="tn">4</text><text x="232" y="26" font-size="10" text-anchor="middle">이미지</text><circle cx="284" cy="44" r="12" fill="var(--bg)"/><circle cx="284" cy="44" r="12" class="n"/><text x="284" y="48" font-size="12" text-anchor="middle" class="tn">5</text><text x="284" y="26" font-size="10" text-anchor="middle">ECR 확인</text><text x="8" y="192" font-size="11" text-anchor="start" class="ts">주황 번호 = 아래 실습 단계</text></svg></figure>
+
+<ol class="steps"><li><span class="who ai">Claude</span>코드 PR <b>&ldquo;이미지 저장소 ECR과 이미지 만들기 워크플로 (8장)&rdquo;</b>을 올린다. ECR 저장소와, 이미지를 만들어 올리는 <b>서버 이미지</b> 워크플로가 들어간다. Terraform 워크플로도 <code>infra/</code>에서 바뀐 폴더만 돌게 고친다.<span class="check">저장소 <b>Pull requests</b> 탭에 이 제목의 PR이 열려 있다. 앞 PR이 머지된 뒤에 올라와요.</span></li><li><span class="who me">나</span><b>plan 댓글 읽기.</b> 5장과 같은 방법이에요. 댓글 제목에 이제 폴더 이름이 붙어요.<div class="screen"><p class="where">댓글 <code>Terraform plan: infra/registry</code></p><table><tr><th><code>Plan: 2 to add, 0 to change, 0 to destroy.</code></th><td>2개는 ECR 저장소와 오래된 이미지를 지우는 규칙이에요.</td></tr><tr><th><code>&lt;계정 번호&gt;</code></th><td class="keep">댓글은 누구나 볼 수 있어서 계정 번호 자리를 이렇게 바꿔서 보여 줘요.</td></tr></table></div><span class="check"><code>2 to add</code>이고 지우는 것이 0이다.</span></li><li><span class="who me">나</span><b>머지한다.</b> PR의 <b>Conversation</b> 탭 아래쪽 <b>Squash and merge</b> → <b>Confirm squash and merge</b>. 머지하면 Actions가 ECR 저장소를 만들어요.<span class="check"><b>Actions</b> 탭의 <b>Terraform</b> 실행이 초록색으로 끝난다.</span></li><li><span class="who me">나</span><b>첫 이미지 올리기.</b> 앞으로는 서버 코드가 머지될 때마다 저절로 돌아요. 이번에는 저장소가 방금 생겨서 손으로 한 번 돌려요. <b>Actions</b> 탭 → 왼쪽 <b>서버 이미지</b> → <b>Run workflow</b>.<div class="screen"><p class="where">Run workflow를 누르면 나오는 칸</p><table><tr><th>Use workflow from</th><td class="keep"><b>Branch: master</b> 그대로 둬요. 다른 브랜치에서는 만들기만 하고 올리지 않아요.</td></tr><tr><th>초록색 Run workflow</th><td>누른다.</td></tr></table></div><span class="check">실행이 초록색으로 끝난다.</span></li><li><span class="who me">나</span><b>ECR에서 이미지 보기.</b> 콘솔 검색창에 <code>Elastic Container Registry</code> → 왼쪽 <b>Private registry</b> 아래 <b>Repositories</b> → <code>llm-chat-api</code>.<div class="screen"><p class="where">이미지 목록에서 볼 것</p><table><tr><th>이미지 태그</th><td>커밋 번호 앞 7자리예요. GitHub <b>Code</b> 탭 위쪽에 보이는 가장 최근 커밋 번호와 같아요.</td></tr><tr><th>크기</th><td>약 6.5MB.</td></tr><tr><th>올린 시각, 다이제스트</th><td class="keep">보기만 해요.</td></tr><tr><th>Delete, Edit</th><td class="keep">누르지 않아요. 바꿀 것은 코드로 바꿔요.</td></tr></table></div><span class="check">이미지가 하나 보이고 태그가 최근 커밋 번호와 같다.</span></li></ol>
+<p class="src">이 장은 준비된 코드에 맞춰 미리 썼어요. 코드는 모의 AWS에서만 시험했고 실제 AWS에서는 이 실습이 첫 실행이에요. 화면이나 숫자가 다르면 알려 주세요. 맞춰 고칠게요.</p>
+
+<h2>확인 질문</h2>
+<figure><svg viewBox="0 0 360 60" role="img" aria-label="확인 질문"><use href="#s-person" class="o" x="0" y="8" width="60" height="44"/><text x="70" y="30" font-size="13" text-anchor="start" class="ts">답을 떠올린 뒤 펼쳐 보세요.</text></svg></figure>
+<details><summary>1. 같은 커밋으로 워크플로를 두 번 돌리면 어떻게 될까요?</summary><p>두 번째는 &ldquo;이 버전은 이미 올라가 있어요&rdquo;라고 하고 끝나요. 태그를 덮어쓰지 못하게 해 두어서, 커밋 번호 하나는 늘 같은 이미지를 가리켜요.</p></details><details><summary>2. 이미지 이름만 보고 어떤 코드인지 알 수 있을까요?</summary><p>네. 태그가 커밋 번호라서 GitHub에서 그 번호를 찾으면 그때의 코드가 나와요.</p></details><details><summary>3. ECR을 안 써도 되는 경우는 언제일까요?</summary><p>이미지를 AWS 밖에서만 돌리거나, 누구나 받아도 되는 공개 이미지라면 Docker Hub 같은 공개 저장소로 충분해요.</p></details>
+
+<h2>비용</h2>
+<figure><svg viewBox="0 0 360 100" role="img" aria-label="이번 장 비용: 보관 $0.1/GB·월, 이미지 10개 &lt; $0.01, Actions $0"><path d="M10 70 H350" class="arr"/><rect x="48.66666666666666" y="66" width="36" height="4" class="n"/><text x="66.66666666666666" y="54" font-size="14" text-anchor="middle" class="tn">$0.1/GB·월</text><text x="66.66666666666666" y="92" font-size="11" text-anchor="middle" class="tn">보관</text><rect x="162.0" y="66" width="36" height="4" class="n"/><text x="180.0" y="54" font-size="14" text-anchor="middle" class="tn">&lt; $0.01</text><text x="180.0" y="92" font-size="11" text-anchor="middle" class="tn">이미지 10개</text><rect x="275.3333333333333" y="66" width="36" height="4" class="o"/><text x="293.3333333333333" y="54" font-size="14" text-anchor="middle" class="ts">$0</text><text x="293.3333333333333" y="92" font-size="11" text-anchor="middle" class="ts">Actions</text></svg></figure>
+<p>ECR은 보관한 용량만큼 내요. 서울은 1GB에 한 달 $0.10이에요. 이미지 하나가 약 6.5MB이고 최대 10개만 남기니 다 합쳐도 65MB, 한 달 1센트가 안 돼요. 서버를 꺼도 이미지는 남겨 둬요.</p>
+<p class="src">출처(2026-12-24 확인): <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECR/current/ap-northeast-2/index.json">ECR 서울 가격표</a>, <a href="https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-info.html">ECR에서 이미지 보기</a>.</p>
+
+<h2>다음 장</h2>
+<p>이미지는 준비됐어요. 하지만 서버를 띄우려면 그 서버가 들어갈 네트워크가 먼저 있어야 해요.</p>
+<nav class="pager"><a href="07-first-container.html">← 7장</a><a href="09-network.html">9장 →</a></nav>
+
+</main>
+</body>
+</html>
