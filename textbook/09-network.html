@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>9장. 서버가 들어갈 네트워크 만들기 · AWS_LLM_Chat 교재</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#6b6b70;--line:#8a8f98;--old:#a3a8b0;--new:#d9480f;--newfill:rgba(217,72,15,.12);--ok:#2b8a3e;--bad:#c92a2a;--card:#f1efe9;--code:#ebe8e0}
+@media (prefers-color-scheme:dark){:root{--bg:#141518;--fg:#e9e9ec;--muted:#a3a3ab;--line:#8c929b;--old:#636974;--new:#ff922b;--newfill:rgba(255,146,43,.16);--ok:#51cf66;--bad:#ff6b6b;--card:#1f2125;--code:#2a2c31}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:680px;margin:0 auto;padding:20px 16px 64px}
+h1{font-size:1.5rem;line-height:1.3;margin:.2em 0 .1em}
+h2{font-size:1.15rem;margin:2.2em 0 .6em;padding-top:.6em;border-top:1px solid var(--old)}
+h3{font-size:1rem;margin:1.2em 0 .3em}
+p{margin:.5em 0}
+a{color:var(--new)}
+.kicker{color:var(--muted);font-size:.85rem;margin:0}
+.lead{font-size:1.05rem}
+figure{margin:12px 0 8px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{color:var(--muted);font-size:.85rem;margin-top:4px}
+code{background:var(--code);padding:.05em .35em;border-radius:4px;font-size:.9em}
+.card{background:var(--card);border-radius:10px;padding:12px 14px;margin:12px 0;display:grid;grid-template-columns:52px 1fr;gap:4px 12px;align-items:start}
+.card svg{width:52px;height:auto}
+.card h3{margin:0 0 4px}
+.card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.93rem}
+.card dt{color:var(--muted);white-space:nowrap}
+.card dd{margin:0}
+ol.steps{padding-left:1.3em}
+ol.steps li{margin:.7em 0}
+.who{display:inline-block;font-size:.75rem;border-radius:999px;padding:0 .55em;margin-right:.3em;border:1px solid currentColor;vertical-align:1px}
+.who.me{color:var(--fg)}
+.who.ai{color:var(--new)}
+.check{display:block;color:var(--muted);font-size:.9rem}
+.check::before{content:"확인 ▸ ";color:var(--ok)}
+.todo{color:var(--new);font-weight:600}
+details{background:var(--card);border-radius:10px;padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin:.6em 0 .2em}
+nav.pager{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font-size:.9rem}
+.src{color:var(--muted);font-size:.8rem}
+.screen{background:var(--card);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.92rem}
+.screen .where{color:var(--muted);margin:0 0 4px}
+.screen table{border-collapse:collapse;width:100%}
+.screen th,.screen td{text-align:left;vertical-align:top;padding:4px 6px;border-top:1px solid var(--old)}
+.screen th{color:var(--muted);font-weight:500;width:38%;overflow-wrap:anywhere}
+.screen td.keep{color:var(--muted)}
+.warn{border-left:3px solid var(--bad);background:var(--card);border-radius:0 10px 10px 0;padding:8px 12px;margin:10px 0}
+.warn b:first-child{color:var(--bad)}
+.terms{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;background:var(--card);border-radius:10px;padding:10px 14px;font-size:.93rem}
+.terms dt{font-weight:600}
+.terms dd{margin:0}
+ol.steps>li{margin-bottom:1.4em}
+/* SVG 공통: n=이번에 새로 생김, o=이미 있음/아직 아님 */
+svg text{fill:var(--fg);font-family:inherit}
+svg .ts{fill:var(--muted)}
+svg .tn{fill:var(--new);font-weight:600}
+svg .tok{fill:var(--ok);font-weight:600}
+svg .tbad{fill:var(--bad);font-weight:600}
+svg .n{stroke:var(--new);fill:var(--newfill);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+svg .o{stroke:var(--old);fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+svg .arr{stroke:var(--line);stroke-width:1.5;fill:none}
+svg .arrn{stroke:var(--new);stroke-width:2;fill:none}
+svg .dash{stroke-dasharray:4 4}
+svg .panel{fill:none;stroke:var(--old);stroke-width:1;stroke-dasharray:3 3}
+svg .lane{fill:var(--card);stroke:none}
+pre{background:var(--code);border-radius:8px;padding:10px 12px;margin:8px 0;overflow-x:auto;font-size:.84rem;line-height:1.55}
+pre code{background:none;padding:0;font-size:inherit;white-space:pre}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--line)"/></marker><marker id="ahn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--new)"/></marker><symbol id="s-person" viewBox="0 0 60 44"><circle cx="30" cy="11" r="8"/><path d="M15 42 Q15 23 30 23 Q45 23 45 42 Z"/></symbol><symbol id="s-ai" viewBox="0 0 60 44"><path d="M30 3 L51 15 L51 31 L30 42 L9 31 L9 15 Z"/><path d="M30 13 L33 20 L40 22 L33 24 L30 31 L27 24 L20 22 L27 20 Z"/></symbol><symbol id="s-repo" viewBox="0 0 60 44"><path d="M5 9 H22 L26 5 H55 V40 H5 Z"/><path d="M5 14 H55"/></symbol><symbol id="s-doc" viewBox="0 0 60 44"><path d="M14 3 H38 L46 11 V41 H14 Z"/><path d="M20 18 H40 M20 25 H40 M20 32 H33"/></symbol><symbol id="s-key" viewBox="0 0 60 44"><circle cx="18" cy="22" r="10"/><path d="M28 22 H54 M46 22 V30 M52 22 V28"/></symbol><symbol id="s-gate" viewBox="0 0 60 44"><rect x="13" y="5" width="34" height="34" rx="7"/><path d="M21 22 L28 29 L40 15"/></symbol><symbol id="s-board" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M21 5 V39 M38 5 V39"/><rect x="8" y="11" width="9" height="6"/><rect x="8" y="21" width="9" height="6"/><rect x="25" y="11" width="9" height="6"/><rect x="42" y="11" width="9" height="6"/></symbol><symbol id="s-runner" viewBox="0 0 60 44"><circle cx="30" cy="22" r="18"/><path d="M25 13 L39 22 L25 31 Z"/></symbol><symbol id="s-page" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M4 13 H56"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/></symbol><symbol id="s-server" viewBox="0 0 60 44"><rect x="9" y="4" width="42" height="36" rx="4"/><path d="M15 15 H45 M15 25 H45"/><circle cx="43" cy="33" r="1.6"/></symbol><symbol id="s-db" viewBox="0 0 60 44"><path d="M8 10 V34 A22 6 0 0 0 52 34 V10"/><ellipse cx="30" cy="10" rx="22" ry="6"/></symbol><symbol id="s-bucket" viewBox="0 0 60 44"><path d="M6 8 L12 40 H48 L54 8"/><ellipse cx="30" cy="8" rx="24" ry="4"/></symbol><symbol id="s-lb" viewBox="0 0 60 44"><path d="M30 3 L56 22 L30 41 L4 22 Z"/><path d="M18 22 H42 M34 15 L42 22 L34 29"/></symbol><symbol id="s-queue" viewBox="0 0 60 44"><rect x="4" y="10" width="52" height="24" rx="3"/><path d="M17 10 V34 M30 10 V34 M43 10 V34"/></symbol><symbol id="s-account" viewBox="0 0 60 44"><path d="M15 36 Q5 36 6 27 Q7 19 16 19 Q18 8 30 8 Q41 8 44 17 Q54 17 55 27 Q55 36 45 36 Z"/></symbol><symbol id="s-lock" viewBox="0 0 60 44"><rect x="16" y="19" width="28" height="22" rx="3"/><path d="M22 19 V13 Q22 5 30 5 Q38 5 38 13 V19"/><circle cx="30" cy="30" r="2.5"/></symbol><symbol id="s-id" viewBox="0 0 60 44"><rect x="6" y="8" width="48" height="28" rx="4"/><circle cx="19" cy="20" r="5"/><path d="M11 31 Q19 24 27 31 M33 17 H48 M33 24 H45"/></symbol><symbol id="s-shell" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M12 16 L19 22 L12 28 M24 29 H36"/></symbol><symbol id="s-bell" viewBox="0 0 60 44"><path d="M18 33 V21 Q18 8 30 8 Q42 8 42 21 V33 L46 37 H14 Z"/><path d="M26 40 Q30 43 34 40"/></symbol><symbol id="s-tag" viewBox="0 0 60 44"><path d="M5 22 L19 7 H54 V37 H19 Z"/><circle cx="21" cy="22" r="3"/></symbol><symbol id="s-image" viewBox="0 0 60 44"><path d="M30 4 L52 14 V32 L30 42 L8 32 V14 Z"/><path d="M8 14 L30 24 L52 14 M30 24 V42"/></symbol><symbol id="s-net" viewBox="0 0 60 44"><rect x="4" y="4" width="52" height="36" rx="4"/><circle cx="16" cy="22" r="5"/><circle cx="44" cy="13" r="5"/><circle cx="44" cy="31" r="5"/><path d="M21 20 L39 14 M21 24 L39 30"/></symbol><symbol id="s-dns" viewBox="0 0 60 44"><circle cx="30" cy="22" r="18"/><path d="M12 22 H48 M30 4 Q18 22 30 40 M30 4 Q42 22 30 40"/></symbol><symbol id="s-cert" viewBox="0 0 60 44"><rect x="8" y="4" width="44" height="28" rx="3"/><path d="M15 12 H36 M15 19 H30"/><circle cx="41" cy="27" r="7"/><path d="M37 33 L35 42 L41 38 L47 42 L45 33"/></symbol><symbol id="s-chart" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M10 31 L20 22 L28 27 L38 13 L50 19"/></symbol><symbol id="s-cdn" viewBox="0 0 60 44"><circle cx="30" cy="22" r="8"/><circle cx="8" cy="8" r="4"/><circle cx="52" cy="8" r="4"/><circle cx="8" cy="36" r="4"/><circle cx="52" cy="36" r="4"/><path d="M23 17 L12 10 M37 17 L48 10 M23 27 L12 34 M37 27 L48 34"/></symbol></defs></svg>
+<main>
+
+<p class="kicker"><a href="index.html">교재</a> · M1 · 9장</p>
+<h1>9장. 서버가 들어갈 네트워크 만들기</h1>
+<p class="lead">서버가 들어갈 나만의 네트워크를 만들고 인터넷과 연결해요.</p>
+
+<h2>이번 장에서 할 일</h2>
+<figure><svg viewBox="0 0 360 312" role="img" aria-label="M1 지도. 이번 장에 새로 생기거나 바뀌는 것은 네트워크"><rect x="4" y="100" width="352" height="184" rx="12" class="o"/><text x="14" y="277" font-size="11" text-anchor="start" class="ts">AWS 계정</text><g><rect x="108" y="108" width="134" height="150" rx="8" class="n"/><text x="116" y="252" font-size="11" text-anchor="start" class="tn">VPC</text></g><g opacity="0.35"><path d="M66 26 H102" class="arr" marker-end="url(#ah)"/></g><g><path d="M252 26 H288" class="arr" marker-end="url(#ah)"/></g><g><path d="M318 66 V118" class="arr" marker-end="url(#ah)"/></g><g opacity="0.35"><path d="M132 66 V84 H175 V118" class="arr" marker-end="url(#ah)"/></g><g opacity="0.35"><path d="M120 66 V92 H48 V118" class="arr" marker-end="url(#ah)"/></g><g opacity="0.35"><path d="M175 176 V200" class="arr" marker-end="url(#ah)"/></g><g opacity="0.35"><path d="M284 148 L203 206" class="arr" marker-end="url(#ah)"/></g><g opacity="0.35"><path d="M203 224 H282" class="arr" marker-end="url(#ah)"/></g><g><use href="#s-person" class="o" x="18" y="12" width="44" height="32"/><text x="40" y="60" font-size="11" text-anchor="middle" class="ts">사용자</text></g><g opacity="0.35"><use href="#s-dns" class="o" x="110" y="12" width="44" height="32"/><text x="132" y="60" font-size="11" text-anchor="middle" class="ts">도메인</text></g><g><use href="#s-image" class="o" x="204" y="12" width="44" height="32"/><text x="226" y="60" font-size="11" text-anchor="middle" class="ts">서버 이미지</text></g><g><use href="#s-runner" class="o" x="296" y="12" width="44" height="32"/><text x="318" y="60" font-size="11" text-anchor="middle" class="ts">Actions</text></g><g opacity="0.35"><use href="#s-cdn" class="o" x="26" y="122" width="44" height="32"/><text x="48" y="170" font-size="11" text-anchor="middle" class="ts">웹 화면</text></g><g opacity="0.35"><use href="#s-cert" class="o" x="26" y="204" width="44" height="32"/><text x="48" y="252" font-size="11" text-anchor="middle" class="ts">인증서</text></g><g opacity="0.35"><use href="#s-lb" class="o" x="153" y="122" width="44" height="32"/><text x="175" y="170" font-size="11" text-anchor="middle" class="ts">로드밸런서</text></g><g opacity="0.35"><use href="#s-server" class="o" x="153" y="204" width="44" height="32"/><text x="175" y="252" font-size="11" text-anchor="middle" class="ts">서버</text></g><g><use href="#s-bucket" class="o" x="288" y="122" width="44" height="32"/><text x="310" y="170" font-size="11" text-anchor="middle" class="ts">이미지 저장소</text></g><g opacity="0.35"><use href="#s-chart" class="o" x="288" y="204" width="44" height="32"/><text x="310" y="252" font-size="11" text-anchor="middle" class="ts">대시보드·알람</text></g><text x="180" y="304" font-size="13" text-anchor="middle" class="tn">이번 장: 네트워크</text></svg></figure>
+<p>AWS에서 서버를 띄우려면 &ldquo;어느 네트워크에 둘지&rdquo;를 정해야 해요. 이번 장은 그 네트워크를 만들어요. 아직 안에 아무 서버도 없어서 눈에 보이는 변화는 적지만, 앞으로 만드는 서버, 로드밸런서, 데이터베이스가 모두 이 안에 들어가요.</p>
+
+<h2>왜 필요한가</h2>
+<figure><svg viewBox="0 0 360 256" role="img" aria-label="전: 서버를 둘 네트워크가 없다. 후: 인터넷 게이트웨이가 달린 VPC가 생긴다."><rect x="4" y="4" width="352" height="118" rx="10" class="panel"/><text x="16" y="24" font-size="13" text-anchor="start" class="ts" font-weight="600">전</text><use href="#s-person" class="o" x="42.66666666666666" y="38" width="48" height="35"/><text x="66.66666666666666" y="90" font-size="11" text-anchor="middle" class="ts">사용자</text><use href="#s-dns" class="o" x="156.0" y="38" width="48" height="35"/><text x="180.0" y="90" font-size="11" text-anchor="middle" class="ts">인터넷</text><use href="#s-server" class="o" x="269.3333333333333" y="38" width="48" height="35"/><text x="293.3333333333333" y="90" font-size="11" text-anchor="middle" class="ts">서버</text><path d="M95 56 H152" class="arr" marker-end="url(#ah)"/><path d="M208 56 H265" class="arr dash" marker-end="url(#ah)"/><text x="236.66666666666666" y="47" font-size="10" text-anchor="middle" class="tbad">✗</text><text x="180" y="110" font-size="12" text-anchor="middle" class="tbad">✗ 서버를 둘 네트워크도, 들어올 경로도 없다</text><rect x="4" y="134" width="352" height="118" rx="10" class="panel"/><text x="16" y="154" font-size="13" text-anchor="start" class="tn">후</text><use href="#s-person" class="o" x="28.5" y="168" width="48" height="35"/><text x="52.5" y="220" font-size="11" text-anchor="middle" class="ts">사용자</text><use href="#s-dns" class="o" x="113.5" y="168" width="48" height="35"/><text x="137.5" y="220" font-size="11" text-anchor="middle" class="ts">인터넷</text><use href="#s-net" class="n" x="198.5" y="168" width="48" height="35"/><text x="222.5" y="220" font-size="11" text-anchor="middle" class="tn">VPC</text><use href="#s-server" class="o" x="283.5" y="168" width="48" height="35"/><text x="307.5" y="220" font-size="11" text-anchor="middle" class="ts">서버 자리</text><path d="M80 186 H110" class="arrn" marker-end="url(#ahn)"/><path d="M166 186 H194" class="arrn" marker-end="url(#ahn)"/><path d="M250 186 H280" class="arrn" marker-end="url(#ahn)"/><text x="180" y="240" font-size="12" text-anchor="middle" class="tok">인터넷 게이트웨이와 라우팅 표가 연결한다</text></svg></figure>
+<p>서버마다 IP 주소가 있어야 하고, 인터넷에서 그 주소까지 가는 경로가 있어야 해요. VPC는 그 주소 범위와 경로를 내가 정하는 네트워크예요.</p>
+
+<h2>새로 등장하는 것</h2>
+<figure><svg viewBox="0 0 360 92" role="img" aria-label="새로 등장: VPC, 서브넷, 인터넷 게이트웨이"><use href="#s-net" class="n" x="32.666666666666664" y="6" width="60" height="44"/><text x="62.666666666666664" y="70" font-size="12" text-anchor="middle" font-weight="600">VPC</text><text x="62.666666666666664" y="86" font-size="11" text-anchor="middle" class="ts">내 네트워크</text><use href="#s-net" class="n" x="150.0" y="6" width="60" height="44"/><text x="180.0" y="70" font-size="12" text-anchor="middle" font-weight="600">서브넷</text><text x="180.0" y="86" font-size="11" text-anchor="middle" class="ts">주소를 나눈 구역</text><use href="#s-dns" class="n" x="267.3333333333333" y="6" width="60" height="44"/><text x="297.3333333333333" y="70" font-size="12" text-anchor="middle" font-weight="600">인터넷 게이트웨이</text><text x="297.3333333333333" y="86" font-size="11" text-anchor="middle" class="ts">인터넷과 잇는 곳</text></svg></figure>
+<div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-net" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>VPC</h3><dl>
+<dt>무엇</dt><dd>Virtual Private Cloud. AWS 안에 만드는 내 전용 네트워크예요. 안에서 쓸 사설 IP 주소 범위를 정해요. 우리는 <code>10.0.0.0/16</code>, 주소 65,536개예요.</dd><dt>왜</dt><dd>허락하지 않은 다른 네트워크와는 이어지지 않아요. 무엇이 들어오고 나갈지 내가 정해요.</dd><dt>대안</dt><dd>AWS가 리전마다 미리 만들어 둔 기본 VPC. 바로 쓸 수 있지만 코드에 없어서 지웠다 다시 만들 수 없고, 어떻게 생겼는지 배우지 못해서 안 골라요.</dd></dl></div></div><div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-net" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>서브넷과 가용 영역</h3><dl>
+<dt>무엇</dt><dd>서브넷은 VPC의 주소를 나눈 구역이에요. 서브넷 하나는 가용 영역 하나에 속해요. 가용 영역은 전기와 네트워크가 따로인 데이터센터 묶음이고, 서울에는 넷이 있어요.</dd><dt>왜</dt><dd>11장의 로드밸런서는 서로 다른 가용 영역의 서브넷이 둘 이상 있어야 만들어져요. 한 곳에 문제가 생겨도 다른 곳이 남아요.</dd><dt>대안</dt><dd>서브넷 하나만 두기. 로드밸런서를 만들 수 없어서 안 골라요.</dd></dl></div></div><div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-dns" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>인터넷 게이트웨이와 라우팅 표</h3><dl>
+<dt>무엇</dt><dd>인터넷 게이트웨이는 VPC를 인터넷과 잇는 자원이에요. 라우팅 표는 &ldquo;이 주소로 가는 것은 저기로 보내라&rdquo;는 규칙 목록이에요. 인터넷 게이트웨이로 가는 규칙이 있는 서브넷을 퍼블릭 서브넷이라고 불러요.</dd><dt>왜</dt><dd>이 둘이 있어야 서버가 인터넷과 연결돼요.</dd><dt>대안</dt><dd>NAT 게이트웨이. 바로 아래에서 따로 설명해요.</dd></dl></div></div>
+<figure><svg viewBox="0 0 360 244" role="img" aria-label="VPC 안에 가용 영역 둘마다 퍼블릭 서브넷이 하나씩 있고, 라우팅 표가 인터넷 게이트웨이로 길을 보낸다"><rect x="6" y="40" width="348" height="196" rx="12" class="n"/><text x="18" y="228" font-size="12" text-anchor="start" class="tn">VPC 10.0.0.0/16</text><use href="#s-dns" class="o" x="158" y="0" width="44" height="32"/><text x="212" y="20" font-size="11" text-anchor="start" class="ts">인터넷</text><rect x="110" y="52" width="140" height="28" rx="8" class="n"/><text x="180" y="70" font-size="12" text-anchor="middle" class="tn">인터넷 게이트웨이</text><path d="M180 34 V50" class="arr" marker-end="url(#ah)"/><path d="M180 80 V94" class="arrn" marker-end="url(#ah)"/><rect x="60" y="96" width="240" height="28" rx="8" class="n"/><text x="180" y="114" font-size="11" text-anchor="middle" class="tn">라우팅 표: 0.0.0.0/0 → 게이트웨이</text><path d="M110 124 V142" class="arrn" marker-end="url(#ah)"/><path d="M250 124 V142" class="arrn" marker-end="url(#ah)"/><rect x="22" y="144" width="152" height="66" rx="8" class="n"/><text x="98" y="164" font-size="11" text-anchor="middle" class="ts">가용 영역 2a</text><text x="98" y="182" font-size="12" text-anchor="middle" class="tn">퍼블릭 서브넷</text><text x="98" y="200" font-size="11" text-anchor="middle" class="ts">10.0.0.0/24</text><rect x="186" y="144" width="152" height="66" rx="8" class="n"/><text x="262" y="164" font-size="11" text-anchor="middle" class="ts">가용 영역 2c</text><text x="262" y="182" font-size="12" text-anchor="middle" class="tn">퍼블릭 서브넷</text><text x="262" y="200" font-size="11" text-anchor="middle" class="ts">10.0.1.0/24</text></svg></figure>
+<p>서브넷이 두 곳이지만 라우팅 표는 하나를 같이 써요. <code>0.0.0.0/0</code>은 &ldquo;VPC 밖의 모든 주소&rdquo;라는 뜻이에요.</p>
+<h3>NAT 게이트웨이를 안 쓰는 이유</h3>
+<p>서버를 인터넷에서 직접 닿지 않는 프라이빗 서브넷에 두고, 서버가 밖으로 나갈 때만 NAT 게이트웨이를 거치게 하는 구성을 흔히 권해요. 하지만 NAT 게이트웨이는 서울에서 시간당 $0.059, 켜 두기만 해도 한 달 약 $43이에요. 서버 한 대 값의 네 배예요. 우리는 서버를 퍼블릭 서브넷에 두고, 들어오는 연결은 10장과 11장의 보안 그룹으로 막아요.</p>
+<h3>헷갈리기 쉬운 말</h3>
+<dl class="terms">
+<dt>CIDR</dt><dd><code>10.0.0.0/16</code>처럼 주소 범위를 적는 방법. <code>/</code> 뒤 숫자가 클수록 범위가 좁아요. <code>/16</code>은 65,536개, <code>/24</code>는 256개예요.</dd>
+<dt>사설 IP</dt><dd>VPC 안에서만 통하는 주소. <code>10.</code>으로 시작하는 주소가 여기에 들어가요.</dd>
+<dt>퍼블릭 IP</dt><dd>인터넷에서 통하는 주소. 하나마다 시간당 요금이 붙어요. 이번 장에서는 만들지 않아요.</dd>
+</dl>
+
+<h2>실습</h2>
+<figure><svg viewBox="0 0 360 200" role="img" aria-label="실습 순서: Claude 코드 PR, 나 plan 읽기, 나 머지, 나 지도 보기"><rect x="0" y="16" width="360" height="66" rx="8" class="lane"/><rect x="0" y="100" width="360" height="66" rx="8" class="lane"/><text x="8" y="54" font-size="13" text-anchor="start" font-weight="600">나</text><text x="8" y="138" font-size="13" text-anchor="start" font-weight="600">Claude</text><path d="M76 128 L128 44 L180 44 L232 44" class="arr"/><circle cx="76" cy="128" r="12" fill="var(--bg)"/><circle cx="76" cy="128" r="12" class="n"/><text x="76" y="132" font-size="12" text-anchor="middle" class="tn">1</text><text x="76" y="156" font-size="10" text-anchor="middle">코드 PR</text><circle cx="128" cy="44" r="12" fill="var(--bg)"/><circle cx="128" cy="44" r="12" class="n"/><text x="128" y="48" font-size="12" text-anchor="middle" class="tn">2</text><text x="128" y="26" font-size="10" text-anchor="middle">plan 읽기</text><circle cx="180" cy="44" r="12" fill="var(--bg)"/><circle cx="180" cy="44" r="12" class="n"/><text x="180" y="48" font-size="12" text-anchor="middle" class="tn">3</text><text x="180" y="26" font-size="10" text-anchor="middle">머지</text><circle cx="232" cy="44" r="12" fill="var(--bg)"/><circle cx="232" cy="44" r="12" class="n"/><text x="232" y="48" font-size="12" text-anchor="middle" class="tn">4</text><text x="232" y="26" font-size="10" text-anchor="middle">지도 보기</text><text x="8" y="192" font-size="11" text-anchor="start" class="ts">주황 번호 = 아래 실습 단계</text></svg></figure>
+
+<ol class="steps"><li><span class="who ai">Claude</span>코드 PR <b>&ldquo;VPC와 퍼블릭 서브넷 둘 (9장)&rdquo;</b>을 올린다. <code>infra/network</code> 폴더가 새로 생긴다.<span class="check">저장소 <b>Pull requests</b> 탭에 이 제목의 PR이 열려 있다. 앞 PR이 머지된 뒤에 올라와요.</span></li><li><span class="who me">나</span><b>plan 댓글 읽기.</b><div class="screen"><p class="where"><code>Plan: 7 to add, 0 to change, 0 to destroy.</code>의 7개</p><table><tr><th><code>aws_vpc</code></th><td>네트워크 하나.</td></tr><tr><th><code>aws_internet_gateway</code></th><td>인터넷과 잇는 곳 하나.</td></tr><tr><th><code>aws_subnet</code> 둘</th><td>가용 영역 <code>2a</code>와 <code>2c</code>에 하나씩.</td></tr><tr><th><code>aws_route_table</code></th><td>라우팅 표 하나.</td></tr><tr><th><code>aws_route_table_association</code> 둘</th><td>두 서브넷이 그 라우팅 표를 쓰게 하는 연결.</td></tr><tr><th><code>nat</code>이 들어간 이름</th><td>없어야 해요. 있으면 시간당 요금이 붙으니 머지하지 말고 알려 주세요.</td></tr></table></div><span class="check"><code>7 to add</code>이고 <code>aws_nat_gateway</code>가 없다.</span></li><li><span class="who me">나</span><b>머지한다.</b> PR의 <b>Conversation</b> 탭 아래쪽 <b>Squash and merge</b> → <b>Confirm squash and merge</b>. 머지하면 네트워크가 만들어져요. 요금은 붙지 않아요.<span class="check"><b>Actions</b> 탭의 <b>Terraform</b> 실행이 초록색으로 끝난다.</span></li><li><span class="who me">나</span><b>콘솔에서 지도로 보기.</b> 검색창에 <code>VPC</code> → 왼쪽 <b>VPCs</b> → 이름이 <code>llm-chat</code>인 줄을 고르고 <b>Resource map</b> 탭.<div class="screen"><p class="where">Resource map에서 볼 것</p><table><tr><th>Subnets</th><td><code>a</code>와 <code>c</code> 영역에 하나씩. 퍼블릭 서브넷은 초록색이에요.</td></tr><tr><th>Route tables</th><td><code>llm-chat-public</code>에 두 서브넷이 이어져 있어요. VPC를 만들면 저절로 생기는 표가 하나 더 보일 수 있어요. 쓰지 않으니 그대로 둬요.</td></tr><tr><th>Network connections</th><td>인터넷 게이트웨이 <code>llm-chat</code> 하나.</td></tr><tr><th>이름 없는 다른 VPC</th><td class="keep">AWS가 만들어 둔 기본 VPC예요. 요금이 없으니 건드리지 않아요.</td></tr></table></div><span class="check">서브넷 → 라우팅 표 → 인터넷 게이트웨이로 선이 이어져 있다.</span></li></ol>
+<p class="src">이 장은 준비된 코드에 맞춰 미리 썼어요. 코드는 모의 AWS에서만 시험했고 실제 AWS에서는 이 실습이 첫 실행이에요. 화면이나 숫자가 다르면 알려 주세요. 맞춰 고칠게요.</p>
+
+<h2>확인 질문</h2>
+<figure><svg viewBox="0 0 360 60" role="img" aria-label="확인 질문"><use href="#s-person" class="o" x="0" y="8" width="60" height="44"/><text x="70" y="30" font-size="13" text-anchor="start" class="ts">답을 떠올린 뒤 펼쳐 보세요.</text></svg></figure>
+<details><summary>1. 퍼블릭 서브넷과 프라이빗 서브넷을 가르는 것은 무엇일까요?</summary><p>이름이 아니라 라우팅 표예요. 인터넷 게이트웨이로 가는 규칙이 있으면 퍼블릭, 없으면 프라이빗이에요.</p></details><details><summary>2. 퍼블릭 서브넷에 둔 서버에는 아무나 들어올 수 있을까요?</summary><p>경로는 이어져 있지만, 10장의 보안 그룹이 허락한 연결만 서버에 닿아요. 허락하지 않은 포트로 온 연결은 버려져요.</p></details><details><summary>3. NAT 게이트웨이를 써야 하는 때는 언제일까요?</summary><p>회사 규칙이나 규제 때문에 서버에 퍼블릭 IP를 아예 줄 수 없는데, 서버가 인터넷으로 나가야 할 때예요. AWS 서비스에만 연결하면 된다면 VPC 엔드포인트라는 다른 방법도 있어요.</p></details>
+
+<h2>비용</h2>
+<figure><svg viewBox="0 0 360 100" role="img" aria-label="이번 장 비용: VPC·서브넷 $0, 게이트웨이 $0, NAT (안 씀) 월 $43"><path d="M10 70 H350" class="arr"/><rect x="48.66666666666666" y="66" width="36" height="4" class="n"/><text x="66.66666666666666" y="54" font-size="14" text-anchor="middle" class="tn">$0</text><text x="66.66666666666666" y="92" font-size="11" text-anchor="middle" class="tn">VPC·서브넷</text><rect x="162.0" y="66" width="36" height="4" class="n"/><text x="180.0" y="54" font-size="14" text-anchor="middle" class="tn">$0</text><text x="180.0" y="92" font-size="11" text-anchor="middle" class="tn">게이트웨이</text><rect x="275.3333333333333" y="66" width="36" height="4" class="o"/><text x="293.3333333333333" y="54" font-size="14" text-anchor="middle" class="ts">월 $43</text><text x="293.3333333333333" y="92" font-size="11" text-anchor="middle" class="ts">NAT (안 씀)</text></svg></figure>
+<p>VPC, 서브넷, 라우팅 표, 인터넷 게이트웨이는 만들어 두는 것만으로 요금이 붙지 않아요. 그래서 서버를 끌 때도 네트워크는 그대로 둬요. 요금은 10장에서 서버와 퍼블릭 IP가 생길 때 시작돼요.</p>
+<p class="src">출처(2026-12-24 확인): <a href="https://aws.amazon.com/vpc/pricing/">VPC 가격</a>, <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-northeast-2/index.json">NAT 게이트웨이 서울 가격표</a>, <a href="https://docs.aws.amazon.com/vpc/latest/userguide/view-vpc-resource-map.html">Resource map 보기</a>, <a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/networking-outbound.html">퍼블릭 서브넷에서 태스크가 인터넷에 나가는 방법</a>.</p>
+
+<h2>다음 장</h2>
+<p>네트워크는 비어 있어요. 이제 8장의 이미지를 이 안에서 실행해 인터넷에서 열어 봐요. 여기서부터 시간마다 요금이 붙어요.</p>
+<nav class="pager"><a href="08-ecr.html">← 8장</a><a href="10-fargate.html">10장 →</a></nav>
+
+</main>
+</body>
+</html>
