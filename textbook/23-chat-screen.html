@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>23장. 로비와 채팅방 화면 만들기 · AWS_LLM_Chat 교재</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#6b6b70;--line:#8a8f98;--old:#a3a8b0;--new:#d9480f;--newfill:rgba(217,72,15,.12);--ok:#2b8a3e;--bad:#c92a2a;--card:#f1efe9;--code:#ebe8e0}
+@media (prefers-color-scheme:dark){:root{--bg:#141518;--fg:#e9e9ec;--muted:#a3a3ab;--line:#8c929b;--old:#636974;--new:#ff922b;--newfill:rgba(255,146,43,.16);--ok:#51cf66;--bad:#ff6b6b;--card:#1f2125;--code:#2a2c31}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:680px;margin:0 auto;padding:20px 16px 64px}
+h1{font-size:1.5rem;line-height:1.3;margin:.2em 0 .1em}
+h2{font-size:1.15rem;margin:2.2em 0 .6em;padding-top:.6em;border-top:1px solid var(--old)}
+h3{font-size:1rem;margin:1.2em 0 .3em}
+p{margin:.5em 0}
+a{color:var(--new)}
+.kicker{color:var(--muted);font-size:.85rem;margin:0}
+.lead{font-size:1.05rem}
+figure{margin:12px 0 8px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{color:var(--muted);font-size:.85rem;margin-top:4px}
+code{background:var(--code);padding:.05em .35em;border-radius:4px;font-size:.9em}
+.card{background:var(--card);border-radius:10px;padding:12px 14px;margin:12px 0;display:grid;grid-template-columns:52px 1fr;gap:4px 12px;align-items:start}
+.card svg{width:52px;height:auto}
+.card h3{margin:0 0 4px}
+.card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.93rem}
+.card dt{color:var(--muted);white-space:nowrap}
+.card dd{margin:0}
+ol.steps{padding-left:1.3em}
+ol.steps li{margin:.7em 0}
+.who{display:inline-block;font-size:.75rem;border-radius:999px;padding:0 .55em;margin-right:.3em;border:1px solid currentColor;vertical-align:1px}
+.who.me{color:var(--fg)}
+.who.ai{color:var(--new)}
+.check{display:block;color:var(--muted);font-size:.9rem}
+.check::before{content:"확인 ▸ ";color:var(--ok)}
+.todo{color:var(--new);font-weight:600}
+details{background:var(--card);border-radius:10px;padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin:.6em 0 .2em}
+nav.pager{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font-size:.9rem}
+.src{color:var(--muted);font-size:.8rem}
+.screen{background:var(--card);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.92rem}
+.screen .where{color:var(--muted);margin:0 0 4px}
+.screen table{border-collapse:collapse;width:100%}
+.screen th,.screen td{text-align:left;vertical-align:top;padding:4px 6px;border-top:1px solid var(--old)}
+.screen th{color:var(--muted);font-weight:500;width:38%;overflow-wrap:anywhere}
+.screen td.keep{color:var(--muted)}
+.warn{border-left:3px solid var(--bad);background:var(--card);border-radius:0 10px 10px 0;padding:8px 12px;margin:10px 0}
+.warn b:first-child{color:var(--bad)}
+.terms{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;background:var(--card);border-radius:10px;padding:10px 14px;font-size:.93rem}
+.terms dt{font-weight:600}
+.terms dd{margin:0}
+ol.steps>li{margin-bottom:1.4em}
+/* SVG 공통: n=이번에 새로 생김, o=이미 있음/아직 아님 */
+svg text{fill:var(--fg);font-family:inherit}
+svg .ts{fill:var(--muted)}
+svg .tn{fill:var(--new);font-weight:600}
+svg .tok{fill:var(--ok);font-weight:600}
+svg .tbad{fill:var(--bad);font-weight:600}
+svg .n{stroke:var(--new);fill:var(--newfill);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+svg .o{stroke:var(--old);fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+svg .arr{stroke:var(--line);stroke-width:1.5;fill:none}
+svg .arrn{stroke:var(--new);stroke-width:2;fill:none}
+svg .dash{stroke-dasharray:4 4}
+svg .panel{fill:none;stroke:var(--old);stroke-width:1;stroke-dasharray:3 3}
+svg .lane{fill:var(--card);stroke:none}
+pre{background:var(--code);border-radius:8px;padding:10px 12px;margin:8px 0;overflow-x:auto;font-size:.84rem;line-height:1.55}
+pre code{background:none;padding:0;font-size:inherit;white-space:pre}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--line)"/></marker><marker id="ahn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--new)"/></marker><symbol id="s-person" viewBox="0 0 60 44"><circle cx="30" cy="11" r="8"/><path d="M15 42 Q15 23 30 23 Q45 23 45 42 Z"/></symbol><symbol id="s-ai" viewBox="0 0 60 44"><path d="M30 3 L51 15 L51 31 L30 42 L9 31 L9 15 Z"/><path d="M30 13 L33 20 L40 22 L33 24 L30 31 L27 24 L20 22 L27 20 Z"/></symbol><symbol id="s-repo" viewBox="0 0 60 44"><path d="M5 9 H22 L26 5 H55 V40 H5 Z"/><path d="M5 14 H55"/></symbol><symbol id="s-doc" viewBox="0 0 60 44"><path d="M14 3 H38 L46 11 V41 H14 Z"/><path d="M20 18 H40 M20 25 H40 M20 32 H33"/></symbol><symbol id="s-key" viewBox="0 0 60 44"><circle cx="18" cy="22" r="10"/><path d="M28 22 H54 M46 22 V30 M52 22 V28"/></symbol><symbol id="s-gate" viewBox="0 0 60 44"><rect x="13" y="5" width="34" height="34" rx="7"/><path d="M21 22 L28 29 L40 15"/></symbol><symbol id="s-board" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M21 5 V39 M38 5 V39"/><rect x="8" y="11" width="9" height="6"/><rect x="8" y="21" width="9" height="6"/><rect x="25" y="11" width="9" height="6"/><rect x="42" y="11" width="9" height="6"/></symbol><symbol id="s-runner" viewBox="0 0 60 44"><circle cx="30" cy="22" r="18"/><path d="M25 13 L39 22 L25 31 Z"/></symbol><symbol id="s-page" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M4 13 H56"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/></symbol><symbol id="s-server" viewBox="0 0 60 44"><rect x="9" y="4" width="42" height="36" rx="4"/><path d="M15 15 H45 M15 25 H45"/><circle cx="43" cy="33" r="1.6"/></symbol><symbol id="s-db" viewBox="0 0 60 44"><path d="M8 10 V34 A22 6 0 0 0 52 34 V10"/><ellipse cx="30" cy="10" rx="22" ry="6"/></symbol><symbol id="s-bucket" viewBox="0 0 60 44"><path d="M6 8 L12 40 H48 L54 8"/><ellipse cx="30" cy="8" rx="24" ry="4"/></symbol><symbol id="s-lb" viewBox="0 0 60 44"><path d="M30 3 L56 22 L30 41 L4 22 Z"/><path d="M18 22 H42 M34 15 L42 22 L34 29"/></symbol><symbol id="s-queue" viewBox="0 0 60 44"><rect x="4" y="10" width="52" height="24" rx="3"/><path d="M17 10 V34 M30 10 V34 M43 10 V34"/></symbol><symbol id="s-account" viewBox="0 0 60 44"><path d="M15 36 Q5 36 6 27 Q7 19 16 19 Q18 8 30 8 Q41 8 44 17 Q54 17 55 27 Q55 36 45 36 Z"/></symbol><symbol id="s-lock" viewBox="0 0 60 44"><rect x="16" y="19" width="28" height="22" rx="3"/><path d="M22 19 V13 Q22 5 30 5 Q38 5 38 13 V19"/><circle cx="30" cy="30" r="2.5"/></symbol><symbol id="s-id" viewBox="0 0 60 44"><rect x="6" y="8" width="48" height="28" rx="4"/><circle cx="19" cy="20" r="5"/><path d="M11 31 Q19 24 27 31 M33 17 H48 M33 24 H45"/></symbol><symbol id="s-shell" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M12 16 L19 22 L12 28 M24 29 H36"/></symbol><symbol id="s-bell" viewBox="0 0 60 44"><path d="M18 33 V21 Q18 8 30 8 Q42 8 42 21 V33 L46 37 H14 Z"/><path d="M26 40 Q30 43 34 40"/></symbol><symbol id="s-tag" viewBox="0 0 60 44"><path d="M5 22 L19 7 H54 V37 H19 Z"/><circle cx="21" cy="22" r="3"/></symbol><symbol id="s-image" viewBox="0 0 60 44"><path d="M30 4 L52 14 V32 L30 42 L8 32 V14 Z"/><path d="M8 14 L30 24 L52 14 M30 24 V42"/></symbol><symbol id="s-net" viewBox="0 0 60 44"><rect x="4" y="4" width="52" height="36" rx="4"/><circle cx="16" cy="22" r="5"/><circle cx="44" cy="13" r="5"/><circle cx="44" cy="31" r="5"/><path d="M21 20 L39 14 M21 24 L39 30"/></symbol><symbol id="s-dns" viewBox="0 0 60 44"><circle cx="30" cy="22" r="18"/><path d="M12 22 H48 M30 4 Q18 22 30 40 M30 4 Q42 22 30 40"/></symbol><symbol id="s-cert" viewBox="0 0 60 44"><rect x="8" y="4" width="44" height="28" rx="3"/><path d="M15 12 H36 M15 19 H30"/><circle cx="41" cy="27" r="7"/><path d="M37 33 L35 42 L41 38 L47 42 L45 33"/></symbol><symbol id="s-chart" viewBox="0 0 60 44"><rect x="4" y="5" width="52" height="34" rx="3"/><path d="M10 31 L20 22 L28 27 L38 13 L50 19"/></symbol><symbol id="s-cdn" viewBox="0 0 60 44"><circle cx="30" cy="22" r="8"/><circle cx="8" cy="8" r="4"/><circle cx="52" cy="8" r="4"/><circle cx="8" cy="36" r="4"/><circle cx="52" cy="36" r="4"/><path d="M23 17 L12 10 M37 17 L48 10 M23 27 L12 34 M37 27 L48 34"/></symbol><symbol id="s-snap" viewBox="0 0 60 44"><path d="M6 12 V34 A17 5 0 0 0 40 34 V12"/><ellipse cx="23" cy="12" rx="17" ry="5"/><path d="M46 8 A17 5 0 0 1 54 12 V30 A17 5 0 0 1 46 34" stroke-dasharray="3 3"/></symbol></defs></svg>
+<main>
+
+<p class="kicker"><a href="index.html">교재</a> · M2 · 23장</p>
+<h1>23장. 로비와 채팅방 화면 만들기</h1>
+<p class="lead">방 목록을 보고, 방에 들어가 메시지를 보내고, 흘러오는 답을 읽는 화면을 만들어요.</p>
+
+<h2>이번 장에서 할 일</h2>
+<figure><svg viewBox="0 0 360 302" role="img" aria-label="M2 지도. 이번 장에 새로 생기거나 바뀌는 것은 로비와 채팅방 화면"><rect x="4" y="98" width="352" height="176" rx="12" class="o"/><text x="14" y="266" font-size="11" text-anchor="start" class="ts">AWS 계정</text><g><path d="M48 66 V112" class="arrn" marker-end="url(#ahn)"/></g><g><path d="M64 66 V84 H136 V112" class="arrn" marker-end="url(#ahn)"/></g><g><path d="M160 132 H198" class="arr" marker-end="url(#ah)"/></g><g><path d="M312 66 V84 H224 V112" class="arr" marker-end="url(#ah)"/></g><g><path d="M250 132 H286" class="arr" marker-end="url(#ah)"/></g><g><path d="M224 170 V204" class="arr" marker-end="url(#ah)"/></g><g><path d="M150 204 L204 170" class="arr" marker-end="url(#ah)"/></g><g opacity="0.35"><path d="M244 204 L292 170" class="arr" marker-end="url(#ah)"/></g><g opacity="0.35"><path d="M250 224 H284" class="arr" marker-end="url(#ah)"/></g><g><use href="#s-person" class="o" x="26" y="12" width="44" height="32"/><text x="48" y="59" font-size="11" text-anchor="middle" class="ts">사용자</text></g><g><use href="#s-runner" class="o" x="290" y="12" width="44" height="32"/><text x="312" y="59" font-size="11" text-anchor="middle" class="ts">Actions</text></g><g><use href="#s-page" class="n" x="26" y="116" width="44" height="32"/><text x="48" y="163" font-size="11" text-anchor="middle" class="tn">React 화면</text></g><g><use href="#s-lb" class="o" x="114" y="116" width="44" height="32"/><text x="136" y="163" font-size="11" text-anchor="middle" class="ts">로드밸런서</text></g><g><use href="#s-server" class="n" x="202" y="116" width="44" height="32"/><text x="224" y="163" font-size="11" text-anchor="middle" class="tn">서버</text></g><g><use href="#s-chart" class="o" x="290" y="116" width="44" height="32"/><text x="312" y="163" font-size="11" text-anchor="middle" class="ts">대시보드·알람</text></g><g><use href="#s-key" class="o" x="114" y="208" width="44" height="32"/><text x="136" y="255" font-size="11" text-anchor="middle" class="ts">DB 비밀번호</text></g><g><use href="#s-db" class="o" x="202" y="208" width="44" height="32"/><text x="224" y="255" font-size="11" text-anchor="middle" class="ts">데이터베이스</text></g><g opacity="0.35"><use href="#s-snap" class="o" x="290" y="208" width="44" height="32"/><text x="312" y="255" font-size="11" text-anchor="middle" class="ts">스냅샷</text></g><text x="180" y="294" font-size="13" text-anchor="middle" class="tn">이번 장: 로비와 채팅방 화면</text></svg></figure>
+<p>이 장이 끝나면 휴대폰으로 <code>https://내도메인</code>을 열어 방을 고르고 대화를 나눌 수 있어요. 답은 아직 &ldquo;서비스 준비중입니다&rdquo;예요.</p>
+<p>코드 PR은 둘이에요. 화면을 먼저 올리면 <b>일부러 한 번 막혀요</b>. 웹에서 가장 자주 만나는 오류인 CORS를 직접 보고, 두 번째 PR로 풀어요.</p>
+
+<h2>왜 필요한가</h2>
+<figure><svg viewBox="0 0 360 256" role="img" aria-label="전: 다른 주소의 API라 브라우저가 막는다. 후: 서버가 허락해서 통한다."><rect x="4" y="4" width="352" height="118" rx="10" class="panel"/><text x="16" y="24" font-size="13" text-anchor="start" class="ts" font-weight="600">전</text><use href="#s-page" class="o" x="42.66666666666666" y="38" width="48" height="35"/><text x="66.66666666666666" y="90" font-size="11" text-anchor="middle" class="ts">내도메인 화면</text><use href="#s-person" class="o" x="156.0" y="38" width="48" height="35"/><text x="180.0" y="90" font-size="11" text-anchor="middle" class="ts">브라우저</text><use href="#s-server" class="o" x="269.3333333333333" y="38" width="48" height="35"/><text x="293.3333333333333" y="90" font-size="11" text-anchor="middle" class="ts">api.내도메인</text><path d="M95 56 H152" class="arr" marker-end="url(#ah)"/><path d="M208 56 H265" class="arr dash" marker-end="url(#ah)"/><text x="236.66666666666666" y="47" font-size="10" text-anchor="middle" class="tbad">✗</text><text x="180" y="110" font-size="12" text-anchor="middle" class="tbad">✗ 서버가 허락하지 않은 주소라 브라우저가 막는다</text><rect x="4" y="134" width="352" height="118" rx="10" class="panel"/><text x="16" y="154" font-size="13" text-anchor="start" class="tn">후</text><use href="#s-page" class="n" x="42.66666666666666" y="168" width="48" height="35"/><text x="66.66666666666666" y="220" font-size="11" text-anchor="middle" class="tn">내도메인 화면</text><use href="#s-person" class="o" x="156.0" y="168" width="48" height="35"/><text x="180.0" y="220" font-size="11" text-anchor="middle" class="ts">브라우저</text><use href="#s-server" class="n" x="269.3333333333333" y="168" width="48" height="35"/><text x="293.3333333333333" y="220" font-size="11" text-anchor="middle" class="tn">api.내도메인</text><path d="M95 186 H152" class="arrn" marker-end="url(#ahn)"/><path d="M208 186 H265" class="arrn" marker-end="url(#ahn)"/><text x="180" y="240" font-size="12" text-anchor="middle" class="tok">서버가 이 주소의 화면을 허락했다</text></svg></figure>
+<p>화면은 <code>내도메인</code>에, API는 <code>api.내도메인</code>에 있어요. 브라우저는 주소가 다르면 다른 곳으로 봐요. 아무 사이트나 내 이름으로 다른 서비스를 부르지 못하게, 서버가 허락한 주소의 화면에만 응답을 보여 줘요.</p>
+
+<h2>새로 등장하는 것</h2>
+<figure><svg viewBox="0 0 360 92" role="img" aria-label="새로 등장: 컴포넌트, CORS, React Router"><use href="#s-page" class="n" x="32.666666666666664" y="6" width="60" height="44"/><text x="62.666666666666664" y="70" font-size="12" text-anchor="middle" font-weight="600">컴포넌트</text><text x="62.666666666666664" y="86" font-size="11" text-anchor="middle" class="ts">로비와 채팅방</text><use href="#s-lock" class="n" x="150.0" y="6" width="60" height="44"/><text x="180.0" y="70" font-size="12" text-anchor="middle" font-weight="600">CORS</text><text x="180.0" y="86" font-size="11" text-anchor="middle" class="ts">어느 화면을 허락할지</text><use href="#s-doc" class="n" x="267.3333333333333" y="6" width="60" height="44"/><text x="297.3333333333333" y="70" font-size="12" text-anchor="middle" font-weight="600">React Router</text><text x="297.3333333333333" y="86" font-size="11" text-anchor="middle" class="ts">주소와 화면 잇기</text></svg></figure>
+<div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-page" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>로비와 채팅방 컴포넌트</h3><dl>
+<dt>무엇</dt><dd><code>App.tsx</code>의 <code>Lobby</code>가 방 목록을, <code>RoomPage.tsx</code>의 <code>Chat</code>이 대화를 그려요. 대화는 메시지 배열 하나가 상태이고, 글자가 올 때마다 마지막 메시지에 이어 붙여요.</dd><dt>왜</dt><dd>화면을 직접 고치는 코드가 없어요. 배열만 바꾸면 React가 그려요.</dd><dt>대안</dt><dd>상태 관리 라이브러리(Redux 등). 여러 화면이 같은 상태를 나눠 써야 할 때 들여요. 지금은 방 하나가 자기 대화만 알면 돼요.</dd></dl></div></div><div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-lock" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>CORS</h3><dl>
+<dt>무엇</dt><dd>Cross-Origin Resource Sharing(다른 출처끼리 자원 나누기)의 줄임말이에요. 서버가 응답 헤더로 &ldquo;이 주소에서 연 화면은 나를 불러도 된다&rdquo;고 알리는 약속이에요.</dd><dt>왜</dt><dd><code>https://내도메인</code> 하나만 허락해요. 허락은 브라우저가 확인하고, curl 같은 도구에는 해당하지 않아요.</dd><dt>대안</dt><dd>CloudFront에서 <code>/api</code>를 서버로 넘겨 주소를 하나로 합치기. CORS가 필요 없지만, 흘려보내는 응답이 CloudFront를 한 번 더 거치고 설정이 늘어요.</dd></dl></div></div><div class="card"><svg viewBox="0 0 60 44" aria-hidden="true"><use href="#s-doc" class="n" x="0" y="0" width="60" height="44"/></svg><div><h3>React Router</h3><dl>
+<dt>무엇</dt><dd>주소와 컴포넌트를 짝지어 주는 라이브러리예요. <code>/</code>는 로비, <code>/rooms/:id</code>는 채팅방이에요.</dd><dt>왜</dt><dd>새로 고치거나 주소를 보내도 같은 방이 열려요. 뒤로 가기도 돼요.</dd><dt>대안</dt><dd>주소 없이 상태로만 화면 바꾸기. 새로 고치면 늘 로비로 돌아가요.</dd></dl></div></div>
+<figure><svg viewBox="0 0 360 90" role="img" aria-label="브라우저가 먼저 OPTIONS로 물어보고, 서버가 허락하면 진짜 요청을 보낸다"><use href="#s-page" class="o" x="6" y="26" width="48" height="35"/><text x="30" y="78" font-size="11" text-anchor="middle" class="ts">브라우저</text><use href="#s-server" class="n" x="306" y="26" width="48" height="35"/><text x="330" y="78" font-size="11" text-anchor="middle" class="tn">서버</text><path d="M60 24 H300" class="arr" marker-end="url(#ah)"/><text x="180" y="18" font-size="10" text-anchor="middle" class="ts">① OPTIONS  내도메인에서 왔는데 보내도 되나요?</text><path d="M300 42 H60" class="arrn" marker-end="url(#ahn)"/><text x="180" y="37" font-size="10" text-anchor="middle" class="tn">② 내도메인은 돼요</text><path d="M60 62 H300" class="arr" marker-end="url(#ah)"/><text x="180" y="57" font-size="10" text-anchor="middle" class="ts">③ POST 메시지</text><path d="M300 80 H60" class="arrn" marker-end="url(#ahn)"/><text x="180" y="75" font-size="10" text-anchor="middle" class="tn">④ 답이 흘러온다</text></svg></figure>
+<h3>헷갈리기 쉬운 말</h3>
+<dl class="terms">
+<dt>출처(origin)</dt><dd><code>https://</code>, 도메인, 포트를 합친 것. 하나라도 다르면 다른 출처예요.</dd>
+<dt>사전 요청(preflight)</dt><dd>브라우저가 진짜 요청 전에 OPTIONS로 허락을 묻는 것. 서버는 한 시간 동안 다시 묻지 않게 답해요.</dd>
+<dt><code>useEffect</code></dt><dd>화면이 나타날 때 할 일과, 떠날 때 정리할 일을 적는 곳. 방을 나가면 받던 답의 연결을 끊어요.</dd>
+<dt>이벤트가 잘려 오는 것</dt><dd>네트워크는 이벤트 중간에서도 끊어서 줘요. 빈 줄이 올 때까지 모았다가 읽어요. <code>api.test.ts</code>가 모든 위치에서 잘라 보며 시험해요.</dd>
+</dl>
+
+<h2>실습</h2>
+<figure><svg viewBox="0 0 360 200" role="img" aria-label="실습 순서: 나 켜기, Claude PR 1, 나 머지, 나 막힘, Claude PR 2, 나 머지, 나 대화, 나 끄기"><rect x="0" y="16" width="360" height="66" rx="8" class="lane"/><rect x="0" y="100" width="360" height="66" rx="8" class="lane"/><text x="8" y="54" font-size="13" text-anchor="start" font-weight="600">나</text><text x="8" y="138" font-size="13" text-anchor="start" font-weight="600">Claude</text><path d="M76.0 44 L113.71428571428572 128 L151.42857142857144 44 L189.14285714285714 44 L226.85714285714286 128 L264.57142857142856 44 L302.2857142857143 44 L340.0 44" class="arr"/><circle cx="76.0" cy="44" r="12" fill="var(--bg)"/><circle cx="76.0" cy="44" r="12" class="n"/><text x="76.0" y="48" font-size="12" text-anchor="middle" class="tn">1</text><text x="76.0" y="26" font-size="10" text-anchor="middle">켜기</text><circle cx="113.71428571428572" cy="128" r="12" fill="var(--bg)"/><circle cx="113.71428571428572" cy="128" r="12" class="n"/><text x="113.71428571428572" y="132" font-size="12" text-anchor="middle" class="tn">2</text><text x="113.71428571428572" y="156" font-size="10" text-anchor="middle">PR 1</text><circle cx="151.42857142857144" cy="44" r="12" fill="var(--bg)"/><circle cx="151.42857142857144" cy="44" r="12" class="n"/><text x="151.42857142857144" y="48" font-size="12" text-anchor="middle" class="tn">3</text><text x="151.42857142857144" y="26" font-size="10" text-anchor="middle">머지</text><circle cx="189.14285714285714" cy="44" r="12" fill="var(--bg)"/><circle cx="189.14285714285714" cy="44" r="12" class="n"/><text x="189.14285714285714" y="48" font-size="12" text-anchor="middle" class="tn">4</text><text x="189.14285714285714" y="26" font-size="10" text-anchor="middle">막힘</text><circle cx="226.85714285714286" cy="128" r="12" fill="var(--bg)"/><circle cx="226.85714285714286" cy="128" r="12" class="n"/><text x="226.85714285714286" y="132" font-size="12" text-anchor="middle" class="tn">5</text><text x="226.85714285714286" y="156" font-size="10" text-anchor="middle">PR 2</text><circle cx="264.57142857142856" cy="44" r="12" fill="var(--bg)"/><circle cx="264.57142857142856" cy="44" r="12" class="n"/><text x="264.57142857142856" y="48" font-size="12" text-anchor="middle" class="tn">6</text><text x="264.57142857142856" y="26" font-size="10" text-anchor="middle">머지</text><circle cx="302.2857142857143" cy="44" r="12" fill="var(--bg)"/><circle cx="302.2857142857143" cy="44" r="12" class="n"/><text x="302.2857142857143" y="48" font-size="12" text-anchor="middle" class="tn">7</text><text x="302.2857142857143" y="26" font-size="10" text-anchor="middle">대화</text><circle cx="340.0" cy="44" r="12" fill="var(--bg)"/><circle cx="340.0" cy="44" r="12" class="n"/><text x="340.0" y="48" font-size="12" text-anchor="middle" class="tn">8</text><text x="340.0" y="26" font-size="10" text-anchor="middle">끄기</text><text x="8" y="192" font-size="11" text-anchor="start" class="ts">주황 번호 = 아래 실습 단계</text></svg></figure>
+<ol class="steps"><li><span class="who me">나</span><b>서버와 DB 켜기.</b> 저장소 <b>Actions</b> 탭 → 왼쪽 <b>서버 켜기와 끄기</b> → <b>Run workflow</b> → <b>켜기</b>를 고르고 초록색 <b>Run workflow</b>. DB를 먼저 켜고 서버를 만들어서 M1 때보다 오래 걸려요.<span class="check">실행이 초록색으로 끝난다. 로그에 <code>DB 켜짐</code>과 <code>Apply complete!</code>가 보인다.</span></li><li><span class="who ai">Claude</span>코드 PR <b>&ldquo;로비와 채팅방 화면 (23장, 1/2)&rdquo;</b>을 올린다. <code>web/src</code>에 <code>api.ts</code>와 <code>RoomPage.tsx</code>가 생긴다.<span class="check">저장소 <b>Pull requests</b> 탭에 이 제목의 PR이 열려 있다. 앞 PR이 머지된 뒤에 올라와요.</span></li><li><span class="who me">나</span><b>머지한다.</b> PR의 <b>Conversation</b> 탭 아래쪽 <b>Squash and merge</b> → <b>Confirm squash and merge</b>. 읽을 때는 <code>api.ts</code>의 <code>sendMessage</code>와 <code>RoomPage.tsx</code>의 <code>submit</code>만 봐도 흐름이 보여요.<span class="check"><b>화면 배포</b> 실행이 초록색으로 끝난다.</span></li><li><span class="who me">나</span><b>막히는 것 보기.</b> 컴퓨터의 크롬에서 <code>https://내도메인</code>을 열고, <kbd>F12</kbd>를 눌러 개발자 도구의 <b>Console</b> 탭을 봐요.<span class="check">화면에는 &ldquo;방 목록을 불러오지 못했어요&rdquo;가, 콘솔에는 <code>has been blocked by CORS policy</code>가 보인다. 서버 로그에는 <code>/rooms</code>가 200으로 남아 있다. 서버는 답했는데 브라우저가 화면에 주지 않은 것이다.</span></li><li><span class="who ai">Claude</span>두 번째 코드 PR <b>&ldquo;우리 화면이 API를 부르게 허락하기, CORS (23장, 2/2)&rdquo;</b>을 올린다. <code>chat.go</code>에 <code>allowOrigin</code>이 더해진다. 허락하는 주소는 19장에서 넣어 둔 환경 변수 <code>WEB_ORIGIN</code>에서 온다.<span class="check">저장소 <b>Pull requests</b> 탭에 이 제목의 PR이 열려 있다. 앞 PR이 머지된 뒤에 올라와요.</span></li><li><span class="who me">나</span><b>머지한다.</b> PR의 <b>Conversation</b> 탭 아래쪽 <b>Squash and merge</b> → <b>Confirm squash and merge</b>. 허락하는 주소가 <code>*</code>(모두)가 아닌지 봐요.<span class="check"><b>서버 배포</b> 실행이 초록색으로 끝난다.</span></li><li><span class="who me">나</span><b>대화해 보기.</b> 화면을 새로 고쳐요. 휴대폰에서도 열어 봐요.<div class="screen"><p class="where">확인할 것</p><table><tr><th>로비</th><td>방 셋이 얼굴, 이름, 설명과 함께 보여요.</td></tr><tr><th>채팅방</th><td>위에 시나리오 스텝 셋, 아래에 입력 칸. 메시지를 보내면 답이 한 글자씩 붙어요.</td></tr><tr><th>새로 고침</th><td>같은 방이 다시 열려요. 대화는 사라져요. 저장은 M4에서 만들어요.</td></tr><tr><th>답이 오는 중에 로비로</th><td>연결이 끊기고 서버도 멈춰요.</td></tr></table></div><span class="check">방 목록, 입장, 메시지, 준비중 답까지 끝까지 된다. M2의 완료 조건 하나를 채웠다.</span></li><li><span class="who me">나</span><b>끄기.</b> 저장소 <b>Actions</b> 탭 → <b>서버 켜기와 끄기</b> → <b>Run workflow</b> → <b>끄기</b> → 초록색 <b>Run workflow</b>. 서버는 지워지고 DB는 멈춰요. DB 안의 데이터는 남아요.<span class="check">실행이 초록색으로 끝나고 로그에 <code>Destroy complete!</code>와 <code>DB 멈춤</code>이 보인다.</span></li></ol>
+<p class="src">이 장은 준비된 코드에 맞춰 미리 썼어요. 코드는 모의 AWS에서만 시험했고 실제 AWS에서는 이 실습이 첫 실행이에요. 화면이나 숫자가 다르면 알려 주세요. 맞춰 고칠게요.</p>
+
+<h2>확인 질문</h2>
+<figure><svg viewBox="0 0 360 60" role="img" aria-label="확인 질문"><use href="#s-person" class="o" x="0" y="8" width="60" height="44"/><text x="70" y="30" font-size="13" text-anchor="start" class="ts">답을 떠올린 뒤 펼쳐 보세요.</text></svg></figure>
+<details><summary>1. CORS를 켰으니 다른 사람은 우리 API를 못 쓸까요?</summary><p>아니에요. CORS는 브라우저가 지키는 약속이라 curl이나 다른 서버는 그대로 부를 수 있어요. 누가 쓸 수 있는지는 M3의 로그인과 권한 검사로 막아요.</p></details><details><summary>2. 허락하는 주소를 <code>*</code>로 두면 왜 안 좋을까요?</summary><p>어느 사이트에서 연 화면이든 우리 API의 응답을 읽을 수 있어요. 지금은 공개된 방 목록뿐이지만, M3에서 로그인 정보가 붙으면 문제가 돼요.</p></details><details><summary>3. 화면을 고쳤는데 서버도 함께 배포해야 할까요?</summary><p>API의 모양이 그대로면 화면만 배포해요. 서버의 연결도 끊기지 않아요. 둘을 나눠 둔 이유예요.</p></details>
+
+<h2>비용</h2>
+<figure><svg viewBox="0 0 360 100" role="img" aria-label="이번 장 비용: 새 요금 $0, 켜 둔 하루 약 $1.9"><path d="M10 70 H350" class="arr"/><rect x="77.0" y="66" width="36" height="4" class="n"/><text x="95.0" y="54" font-size="14" text-anchor="middle" class="tn">$0</text><text x="95.0" y="92" font-size="11" text-anchor="middle" class="tn">새 요금</text><rect x="247.0" y="66" width="36" height="4" class="o"/><text x="265.0" y="54" font-size="14" text-anchor="middle" class="ts">약 $1.9</text><text x="265.0" y="92" font-size="11" text-anchor="middle" class="ts">켜 둔 하루</text></svg></figure>
+<p>새로 생기는 자원이 없어요. 서버와 DB를 켜 둔 시간만큼만 나가요. 켜 두면 한 시간에 약 $0.08, 하루에 약 $1.9예요.</p>
+<p class="src">출처(2026-12-31 확인): <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS">CORS (MDN)</a>, <a href="https://reactrouter.com/">React Router 문서</a>.</p>
+
+<h2>다음 장</h2>
+<p>보이는 기능은 다 됐어요. 남은 세 장은 운영이에요. 다음 장에서는 DB 안을 직접 들여다보고, 느린 쿼리와 연결 수를 지켜봐요.</p>
+<nav class="pager"><a href="22-react.html">← 22장</a><a href="24-watch-db.html">24장 →</a></nav>
+
+</main>
+</body>
+</html>
